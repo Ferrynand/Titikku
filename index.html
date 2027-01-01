@@ -1,0 +1,4504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>PointMap — Konverter Koordinat &amp; Catatan Survei</title>
+<meta name="description" content="Aplikasi PWA offline-friendly untuk konversi koordinat DD, DMS, DM, UTM (46N–54S Indonesia), catatan survei GPS, peta mini, jarak, azimuth, luas area, dan ekspor GeoJSON/KML/Excel/WhatsApp.">
+<meta name="theme-color" content="#f2f7f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PointMap">
+<link id="pwa-favicon" rel="icon" type="image/png" href="./icon-192.png">
+<link id="apple-touch-icon" rel="apple-touch-icon" href="./icon-192.png">
+<link id="pwa-manifest" rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg-base: #f2f7f5;
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --ink-muted: #64748b;
+    --accent: #0f766e;
+    --accent-deep: #115e59;
+    --teal: #d97706;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+    --glass: rgba(255, 255, 255, 0.68);
+    --glass-strong: rgba(255, 255, 255, 0.84);
+    --glass-soft: rgba(255, 255, 255, 0.46);
+    --glass-border: rgba(255, 255, 255, 0.92);
+    --glass-edge: rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 18px 42px -18px rgba(15, 41, 74, 0.20), 0 4px 12px -4px rgba(15, 41, 74, 0.08);
+    --shadow-md: 0 10px 26px -14px rgba(15, 41, 74, 0.16), 0 2px 8px -2px rgba(15, 41, 74, 0.06);
+    --shadow-sm: 0 4px 12px -6px rgba(15, 41, 74, 0.12);
+    --radius-xl: 26px;
+    --radius-lg: 20px;
+    --radius-md: 15px;
+    --radius-pill: 999px;
+    --dock-space: calc(96px + env(safe-area-inset-bottom, 0px));
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background: var(--bg-base);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Liquid aurora background */
+  .aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640' fill='none'%3E%3Cg stroke='%230f766e' stroke-opacity='0.095' stroke-width='1.3'%3E%3Cpath d='M-40 120 C 80 70, 170 190, 290 130 C 410 70, 500 180, 680 110'/%3E%3Cpath d='M-40 165 C 95 110, 185 235, 315 170 C 445 105, 515 220, 680 155'/%3E%3Cpath d='M-40 210 C 110 150, 200 280, 340 210 C 480 140, 535 265, 680 205'/%3E%3Cpath d='M-40 430 C 90 360, 210 490, 340 420 C 470 350, 540 470, 680 410'/%3E%3Cpath d='M-40 480 C 105 405, 225 540, 360 465 C 495 390, 555 515, 680 460'/%3E%3Cpath d='M420 270 C 480 240, 560 270, 590 325 C 620 380, 565 445, 490 435 C 415 425, 370 375, 385 320 C 392 295, 402 279, 420 270 Z'/%3E%3Cpath d='M445 296 C 485 276, 535 295, 556 332 C 577 369, 540 410, 492 404 C 444 398, 415 366, 425 330 C 430 312, 436 301, 445 296 Z'/%3E%3Cpath d='M472 322 C 494 312, 518 323, 526 342 C 534 361, 517 380, 493 377 C 469 374, 456 357, 461 339 C 463 331, 467 325, 472 322 Z'/%3E%3Cpath d='M75 260 C 135 230, 215 260, 235 315 C 255 370, 200 420, 125 410 C 50 400, 10 355, 25 305 C 32 280, 50 272, 75 260 Z'/%3E%3Cpath d='M102 286 C 142 266, 188 286, 202 320 C 216 354, 180 384, 130 378 C 80 372, 55 344, 65 314 C 70 298, 84 294, 102 286 Z'/%3E%3Cpath d='M-20 580 C 120 520, 260 630, 410 565 C 530 513, 600 585, 670 555'/%3E%3Cpath d='M-20 45 C 120 10, 260 95, 410 35 C 520 -10, 595 50, 670 25'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(60% 48% at 12% 8%, rgba(153, 246, 228, 0.46) 0%, transparent 64%),
+      radial-gradient(56% 46% at 88% 14%, rgba(254, 243, 199, 0.52) 0%, transparent 60%),
+      radial-gradient(58% 50% at 80% 84%, rgba(167, 243, 208, 0.42) 0%, transparent 64%),
+      radial-gradient(52% 46% at 16% 86%, rgba(204, 251, 241, 0.50) 0%, transparent 64%),
+      linear-gradient(160deg, #f4f9f7 0%, #eef6f3 50%, #f5f7f3 100%);
+    background-size: 560px 560px, auto, auto, auto, auto, auto;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  }
+
+  .aurora::before,
+  .aurora::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(55px);
+    opacity: 0.42;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .aurora::before {
+    width: 320px; height: 320px;
+    top: -60px; right: -80px;
+    background: linear-gradient(135deg, #5eead4, #fcd34d);
+  }
+  .aurora::after {
+    width: 280px; height: 280px;
+    bottom: 60px; left: -70px;
+    background: linear-gradient(135deg, #6ee7b7, #fde68a);
+    animation-duration: 22s;
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(22px, 18px) scale(1.06); }
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 14px var(--dock-space);
+  }
+
+  /* Glass surface */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+    border-radius: var(--radius-xl);
+  }
+  .glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+  }
+  .glass-sub {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-radius: var(--radius-md);
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-pill);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 18px -6px rgba(15, 118, 110, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+  }
+  .brand-lockup-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    padding: 5px 13px 5px 6px;
+    border-radius: 15px;
+    box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .brand-word-point { color: #ea580c; }
+  .brand-word-map { color: #ffffff; }
+  .marker-picker {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .marker-opt {
+    border: 1.5px solid rgba(15, 23, 42, 0.10);
+    background: rgba(255, 255, 255, 0.72);
+    border-radius: 13px;
+    padding: 7px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    transition: all 0.14s ease;
+  }
+  .marker-opt.active {
+    border-color: #ea580c;
+    background: rgba(255, 237, 213, 0.78);
+    color: #9a3412;
+    box-shadow: 0 4px 12px -6px rgba(234, 88, 12, 0.45);
+  }
+  .photo-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .photo-preview-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+  }
+  .pt-photo-thumb {
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .ws-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+    max-height: 190px;
+    overflow-y: auto;
+  }
+  .ws-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+  }
+  .ws-item.active {
+    border-color: var(--accent);
+    background: rgba(204, 251, 241, 0.55);
+  }
+  .ws-info { min-width: 0; flex: 1; }
+  .ws-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ws-sub { font-size: 10.5px; color: var(--ink-muted); }
+  .custom-pm-icon {
+    background: transparent !important;
+    border: none !important;
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    color: var(--ink-soft);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+  }
+  .status-dot.offline {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+  }
+
+  /* Views */
+  .view { display: none; animation: fadeUp 0.24s ease; }
+  .view.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+
+  /* Section titles */
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .card-meta {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(15, 118, 110, 0.10);
+    color: var(--accent-deep);
+    border: 1px solid rgba(15, 118, 110, 0.16);
+    white-space: nowrap;
+  }
+  .badge.ok { background: rgba(5, 150, 105, 0.11); color: #047857; border-color: rgba(5, 150, 105, 0.18); }
+  .badge.warn { background: rgba(217, 119, 6, 0.12); color: #b45309; border-color: rgba(217, 119, 6, 0.2); }
+  .badge.rose { background: rgba(225, 29, 72, 0.10); color: #be123c; border-color: rgba(225, 29, 72, 0.18); }
+  .badge.neutral { background: rgba(100, 116, 139, 0.11); color: #334155; border-color: rgba(100, 116, 139, 0.16); }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.78);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    text-decoration: none;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.95); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 10px 22px -10px rgba(15, 118, 110, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #115e59 0%, #0d544c 100%);
+  }
+  .btn-danger {
+    background: rgba(225, 29, 72, 0.10);
+    color: #be123c;
+    border-color: rgba(225, 29, 72, 0.22);
+  }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 11px; }
+  .btn-icon {
+    width: 34px; height: 34px; padding: 0; border-radius: 11px; flex-shrink: 0;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  /* Form controls */
+  label.field-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin-bottom: 5px;
+  }
+  input[type="text"], input[type="number"], input[type="search"], select, textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(15, 23, 42, 0.10);
+    border-radius: 13px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  input:focus, select:focus, textarea:focus {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* GPS Hero Card */
+  .gps-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(204, 251, 241, 0.45) 58%, rgba(254, 243, 199, 0.42) 100%);
+  }
+  .gps-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .gps-btn-main {
+    flex: 1 1 200px;
+    min-height: 48px;
+    font-size: 14.5px;
+    border-radius: 16px;
+  }
+  .gps-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-chip {
+    padding: 9px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    min-width: 0;
+  }
+  .stat-chip .k { font-size: 10.5px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .stat-chip .v { font-size: 14px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Segmented Control */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 15px;
+    background: rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    margin-bottom: 12px;
+  }
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 6px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .segmented button.active {
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--accent-deep);
+    box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.18);
+  }
+  .segmented-3 { grid-template-columns: repeat(3, 1fr); }
+  .segmented-2 { grid-template-columns: repeat(2, 1fr); }
+
+  .input-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .input-grid-3 { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; }
+  .dms-row { display: grid; grid-template-columns: 1fr 1fr 1.2fr 70px; gap: 6px; align-items: end; }
+  .dm-row { display: grid; grid-template-columns: 1fr 1.4fr 74px; gap: 6px; align-items: end; }
+  .dms-row input, .dm-row input, .dms-row select, .dm-row select { padding: 9px 8px; font-size: 13px; }
+
+  /* Format output tiles */
+  .format-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .fmt-box {
+    padding: 11px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .fmt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .fmt-name {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent-deep);
+  }
+  .fmt-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.38;
+    word-break: break-word;
+  }
+
+  /* Quick preset chips */
+  .chip-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 6px 14px -8px rgba(15, 118, 110, 0.6);
+  }
+
+  /* Saved points list */
+  .point-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 13px 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.70);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    box-shadow: var(--shadow-sm);
+  }
+  .point-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .point-name { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .point-coords { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .point-note { font-size: 12.5px; color: var(--ink-soft); background: rgba(241, 245, 249, 0.7); padding: 7px 10px; border-radius: 10px; }
+  .point-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11px; color: var(--ink-muted); }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed rgba(15, 118, 110, 0.34);
+    background: rgba(255, 255, 255, 0.48);
+    border-radius: 18px;
+    padding: 20px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .dropzone.dragover {
+    background: rgba(224, 242, 254, 0.72);
+    border-color: var(--accent);
+    transform: scale(1.01);
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.75);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    white-space: nowrap;
+  }
+  th {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    background: rgba(241, 245, 249, 0.75);
+    font-weight: 700;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Map */
+  /* Avenza-style Fullscreen Map Mode */
+  body.map-fullscreen {
+    overflow: hidden;
+    height: 100%;
+  }
+  body.map-fullscreen .topbar { display: none !important; }
+  body.map-fullscreen .app-shell {
+    position: static;
+    padding: 0;
+    max-width: none;
+    min-height: 100%;
+  }
+  body.map-fullscreen #view-peta.active {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 20;
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .map-fs-wrap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background: #dbeafe;
+    overflow: hidden;
+  }
+  .map-hud-top {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 62px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .map-coord-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.28);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .map-coord-pill .mono {
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map-hud-right {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .map-fab {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(20px) saturate(185%);
+    -webkit-backdrop-filter: blur(20px) saturate(185%);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.30);
+    transition: transform 0.12s ease, background 0.15s ease;
+    position: relative;
+  }
+  .map-fab:active { transform: scale(0.93); }
+  .map-fab.active {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+  .map-fab-dot {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    border: 1.5px solid #fff;
+    display: none;
+  }
+  .map-fab-dot.show { display: block; }
+  .map-hud-bottom-right {
+    position: absolute;
+    right: 12px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-items: flex-end;
+  }
+  .map-fab-gps {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+  .map-fab-gps.tracking {
+    background: #0f766e;
+    color: #fff;
+    animation: gpsPulse 1.8s infinite;
+  }
+  @keyframes gpsPulse {
+    0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.55); }
+    70% { box-shadow: 0 0 0 14px rgba(15, 118, 110, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+  }
+  .map-fab-add {
+    height: 46px;
+    padding: 0 15px;
+    border-radius: 999px;
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+  .map-basemap-pop {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 64px;
+    z-index: 510;
+    width: 210px;
+    padding: 6px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(22px) saturate(190%);
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 16px 34px -14px rgba(15, 23, 42, 0.32);
+    display: none;
+  }
+  .map-basemap-pop.open { display: block; animation: fadeUp 0.16s ease; }
+  .map-basemap-pop .segmented { margin-bottom: 0; }
+  .map-crosshair {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 410;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+  .map-drawer {
+    position: absolute;
+    left: 10px; right: 10px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    max-width: 560px;
+    margin: 0 auto;
+    max-height: 62dvh;
+    overflow-y: auto;
+    z-index: 700;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(26px) saturate(195%);
+    -webkit-backdrop-filter: blur(26px) saturate(195%);
+    border: 1px solid rgba(255, 255, 255, 0.98);
+    box-shadow: 0 24px 54px -16px rgba(15, 23, 42, 0.34);
+    padding: 12px 14px 16px;
+    display: none;
+    animation: fadeUp 0.2s ease;
+  }
+  .map-drawer.open { display: block; }
+  .drawer-handle {
+    width: 38px; height: 4px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.18);
+    margin: 0 auto 10px;
+  }
+  .leaflet-top.leaflet-left {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    left: 10px;
+  }
+  .leaflet-control-zoom a {
+    background: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(14px);
+    color: var(--ink) !important;
+    border-color: rgba(255, 255, 255, 0.95) !important;
+  }
+  #mini-map {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    z-index: 1;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: var(--shadow-sm);
+    background: #dbeafe;
+    position: relative;
+  }
+  .offline-map-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background: linear-gradient(145deg, #e0f2fe 0%, #f0fdfa 100%);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    text-align: center;
+  }
+  .offline-map-fallback canvas {
+    width: 100%;
+    height: 76dvh;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.65);
+  }
+  .measure-readout {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .geopdf-box {
+    border: 1.5px dashed rgba(217, 119, 6, 0.38);
+    background: rgba(240, 253, 250, 0.55);
+    border-radius: 16px;
+    padding: 14px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .geopdf-box.dragover {
+    background: rgba(204, 251, 241, 0.8);
+    border-color: var(--teal);
+  }
+  .geopdf-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    font-size: 12px;
+  }
+  .geopdf-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .geopdf-slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--teal);
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+  .area-point-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Export Cards */
+  .export-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .export-tile {
+    text-align: left;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, background 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: inherit;
+    color: var(--ink);
+  }
+  .export-tile:hover { background: rgba(255, 255, 255, 0.95); }
+  .export-tile:active { transform: scale(0.98); }
+  .export-icon {
+    width: 36px; height: 36px; border-radius: 12px;
+    display: grid; place-items: center;
+    color: #fff;
+  }
+  .export-tile strong { font-size: 13.5px; }
+  .export-tile span { font-size: 11.5px; color: var(--ink-muted); line-height: 1.35; }
+
+  /* Floating Bottom Dock */
+  .dock-wrap {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 900;
+    display: flex;
+    justify-content: center;
+    padding: 0 12px;
+    pointer-events: none;
+  }
+  .dock {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(26px) saturate(200%);
+    -webkit-backdrop-filter: blur(26px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 18px 42px -12px rgba(15, 41, 74, 0.28), inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
+  .dock button {
+    position: relative;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    color: var(--ink-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border-radius: var(--radius-pill);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .dock button.active {
+    color: var(--accent-deep);
+    background: linear-gradient(145deg, rgba(204, 251, 241, 0.95), rgba(254, 243, 199, 0.82));
+    box-shadow: 0 6px 14px -8px rgba(15, 118, 110, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+  .dock-badge {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 20px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 99px;
+    font-size: 9.5px;
+    font-weight: 800;
+    background: var(--accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.45);
+  }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(15, 23, 42, 0.30);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 600px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 18px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.98);
+    box-shadow: 0 28px 60px -18px rgba(15, 23, 42, 0.35);
+    animation: fadeUp 0.2s ease;
+  }
+  .toast-wrap {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1400;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    width: min(92vw, 380px);
+  }
+  .toast {
+    padding: 11px 15px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.45);
+    text-align: center;
+    animation: fadeUp 0.2s ease;
+  }
+  .toast.ok { background: rgba(4, 120, 87, 0.92); }
+  .toast.err { background: rgba(190, 18, 60, 0.92); }
+
+  .spinner {
+    width: 15px; height: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    text-align: center;
+    padding: 26px 14px;
+    color: var(--ink-muted);
+    font-size: 13px;
+  }
+
+  /* Responsive polish */
+  @media (max-width: 520px) {
+    .format-grid, .export-grid { grid-template-columns: 1fr; }
+    .input-grid-2 { grid-template-columns: 1fr; }
+    .dms-row { grid-template-columns: 1fr 1fr 1.25fr 64px; }
+    .gps-stats, .measure-readout { grid-template-columns: repeat(3, 1fr); }
+    .brand-sub { display: none; }
+    #mini-map, .offline-map-fallback { height: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<div class="app-shell">
+  <!-- Header -->
+  <header class="glass topbar">
+    <div class="brand">
+      <div class="brand-lockup-pill">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 2.5C10.2 2.5 5.5 7.2 5.5 13c0 7.1 10.5 16.5 10.5 16.5S26.5 20.1 26.5 13C26.5 7.2 21.8 2.5 16 2.5Z" fill="#ea580c"/>
+          <circle cx="16" cy="13" r="6.4" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"/>
+          <path d="M16 7.1l1.6 4.3 4.3 1.6-4.3 1.6-1.6 4.3-1.6-4.3-4.3-1.6 4.3-1.6L16 7.1Z" fill="#ffffff"/>
+          <circle cx="16" cy="13" r="1.4" fill="#ea580c"/>
+        </svg>
+        <div class="brand-title" style="font-size:16.5px;letter-spacing:-0.02em;"><span class="brand-word-point">Point</span><span class="brand-word-map">Map</span></div>
+      </div>
+      <div class="brand-sub">Konverter Koordinat &amp; Survei</div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="status-pill" id="btn-pwa-info" title="Status Offline & Pasang PointMap">
+        <span class="status-dot" id="net-dot"></span>
+        <span id="net-label">Online</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: KONVERSI -->
+  <section id="view-konversi" class="view active">
+    <div class="stack">
+      <!-- GPS Capture Card -->
+      <div class="glass-card gps-hero">
+        <div class="gps-row">
+          <button type="button" class="btn btn-primary gps-btn-main" id="btn-gps">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+            <span id="gps-btn-text">Ambil Titik GPS</span>
+          </button>
+          <button type="button" class="btn" id="btn-save-active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Simpan Titik
+          </button>
+        </div>
+        <div class="gps-stats">
+          <div class="stat-chip">
+            <div class="k">Akurasi</div>
+            <div class="v" id="gps-acc">—</div>
+          </div>
+          <div class="stat-chip">
+            <div class="k">Elevasi</div>
+            <div class="v" id="gps-elev">—</div>
+          </div>
+          <div class="stat-chip">
+            <div class="k">Zona UTM</div>
+            <div class="v" id="gps-zone">49S</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Converter Input Card -->
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            Input Koordinat
+          </div>
+          <span class="badge ok" id="id-zone-badge">Indonesia 46N–54S</span>
+        </div>
+
+        <div class="segmented" id="input-mode-tabs" role="tablist">
+          <button type="button" data-mode="dd" class="active">DD</button>
+          <button type="button" data-mode="dms">DMS</button>
+          <button type="button" data-mode="dm">DM</button>
+          <button type="button" data-mode="utm">UTM</button>
+        </div>
+
+        <!-- DD Panel -->
+        <div id="panel-dd">
+          <div class="input-grid-2">
+            <div>
+              <label class="field-label" for="in-dd-lat">Latitude (DD)</label>
+              <input type="text" id="in-dd-lat" class="mono" inputmode="decimal" placeholder="-7.782921" value="-7.782921">
+            </div>
+            <div>
+              <label class="field-label" for="in-dd-lon">Longitude (DD)</label>
+              <input type="text" id="in-dd-lon" class="mono" inputmode="decimal" placeholder="110.367085" value="110.367085">
+            </div>
+          </div>
+          <div style="margin-top:9px;">
+            <label class="field-label" for="in-dd-paste">Atau tempel satu baris (DD / DMS / DM / UTM)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="in-dd-paste" class="mono" placeholder="Contoh: -7.782921, 110.367085 atau 49S 430187 9139652">
+              <button type="button" class="btn btn-sm" id="btn-smart-parse">Urai</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- DMS Panel -->
+        <div id="panel-dms" style="display:none;">
+          <label class="field-label">Latitude (Derajat · Menit · Detik · Arah)</label>
+          <div class="dms-row" style="margin-bottom:10px;">
+            <input type="number" id="in-dms-lat-d" class="mono" min="0" max="90" step="1" placeholder="7">
+            <input type="number" id="in-dms-lat-m" class="mono" min="0" max="59" step="1" placeholder="46">
+            <input type="number" id="in-dms-lat-s" class="mono" min="0" max="59.9999" step="0.01" placeholder="58.51">
+            <select id="in-dms-lat-h"><option value="S">S (LS)</option><option value="N">N (LU)</option></select>
+          </div>
+          <label class="field-label">Longitude (Derajat · Menit · Detik · Arah)</label>
+          <div class="dms-row">
+            <input type="number" id="in-dms-lon-d" class="mono" min="0" max="180" step="1" placeholder="110">
+            <input type="number" id="in-dms-lon-m" class="mono" min="0" max="59" step="1" placeholder="22">
+            <input type="number" id="in-dms-lon-s" class="mono" min="0" max="59.9999" step="0.01" placeholder="01.51">
+            <select id="in-dms-lon-h"><option value="E">E (BT)</option><option value="W">W (BB)</option></select>
+          </div>
+        </div>
+
+        <!-- DM Panel -->
+        <div id="panel-dm" style="display:none;">
+          <label class="field-label">Latitude (Derajat · Menit Desimal · Arah)</label>
+          <div class="dm-row" style="margin-bottom:10px;">
+            <input type="number" id="in-dm-lat-d" class="mono" min="0" max="90" step="1" placeholder="7">
+            <input type="number" id="in-dm-lat-m" class="mono" min="0" max="59.999999" step="0.0001" placeholder="46.9753">
+            <select id="in-dm-lat-h"><option value="S">S (LS)</option><option value="N">N (LU)</option></select>
+          </div>
+          <label class="field-label">Longitude (Derajat · Menit Desimal · Arah)</label>
+          <div class="dm-row">
+            <input type="number" id="in-dm-lon-d" class="mono" min="0" max="180" step="1" placeholder="110">
+            <input type="number" id="in-dm-lon-m" class="mono" min="0" max="59.999999" step="0.0001" placeholder="22.0251">
+            <select id="in-dm-lon-h"><option value="E">E (BT)</option><option value="W">W (BB)</option></select>
+          </div>
+        </div>
+
+        <!-- UTM Panel -->
+        <div id="panel-utm" style="display:none;">
+          <div class="input-grid-3">
+            <div>
+              <label class="field-label" for="in-utm-zone">Zona</label>
+              <select id="in-utm-zone" class="mono"></select>
+            </div>
+            <div>
+              <label class="field-label" for="in-utm-e">Easting (m)</label>
+              <input type="number" id="in-utm-e" class="mono" step="0.01" placeholder="430187.00">
+            </div>
+            <div>
+              <label class="field-label" for="in-utm-n">Northing (m)</label>
+              <input type="number" id="in-utm-n" class="mono" step="0.01" placeholder="9139652.00">
+            </div>
+          </div>
+          <div class="card-meta" style="margin-top:8px;">Datum WGS84 · Zona Indonesia: 46N–54S (90°BT – 144°BT).</div>
+        </div>
+
+        <!-- Presets -->
+        <div style="margin-top:12px;">
+          <div class="chip-row" id="preset-chips"></div>
+        </div>
+      </div>
+
+      <!-- Real-time 4-format Output -->
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Hasil Konversi Real-Time (WGS84)
+          </div>
+          <span class="card-meta" id="conv-status">Valid</span>
+        </div>
+
+        <div class="format-grid">
+          <div class="fmt-box">
+            <div class="fmt-head">
+              <span class="fmt-name">DD · Decimal Degrees</span>
+              <button type="button" class="btn btn-sm btn-icon" data-copy="dd" title="Salin DD">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+            <div class="fmt-val" id="out-dd">—</div>
+          </div>
+          <div class="fmt-box">
+            <div class="fmt-head">
+              <span class="fmt-name">DMS · Deg Min Sec</span>
+              <button type="button" class="btn btn-sm btn-icon" data-copy="dms" title="Salin DMS">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+            <div class="fmt-val" id="out-dms">—</div>
+          </div>
+          <div class="fmt-box">
+            <div class="fmt-head">
+              <span class="fmt-name">DM · Deg Decimal Min</span>
+              <button type="button" class="btn btn-sm btn-icon" data-copy="dm" title="Salin DM">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+            <div class="fmt-val" id="out-dm">—</div>
+          </div>
+          <div class="fmt-box">
+            <div class="fmt-head">
+              <span class="fmt-name">UTM · Easting / Northing</span>
+              <button type="button" class="btn btn-sm btn-icon" data-copy="utm" title="Salin UTM">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+            <div class="fmt-val" id="out-utm">—</div>
+          </div>
+        </div>
+
+        <div class="btn-grid-3" style="margin-top:12px;">
+          <button type="button" class="btn btn-sm" id="btn-copy-all">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin 4 Format
+          </button>
+          <a class="btn btn-sm" id="link-gmaps-active" href="https://www.google.com/maps?q=-7.782921,110.367085" target="_blank" rel="noopener">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Google Maps
+          </a>
+          <button type="button" class="btn btn-sm" id="btn-view-on-map">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            Lihat di Peta
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: TITIK TERSIMPAN -->
+  <section id="view-titik" class="view">
+    <div class="stack">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Catatan Titik Survei (<span id="points-count-label">0</span>)
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-manual">+ Tambah</button>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input type="search" id="points-search" placeholder="Cari kode, nama titik, kategori, atau catatan...">
+        </div>
+        <div class="chip-row" id="category-filter-chips"></div>
+      </div>
+
+      <div id="points-list" class="stack"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: BATCH IMPOR -->
+  <section id="view-batch" class="view">
+    <div class="stack">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Impor Batch &amp; Konversi Massal
+          </div>
+          <span class="badge neutral">Excel · CSV · Teks</span>
+        </div>
+
+        <div class="dropzone" id="batch-dropzone">
+          <input type="file" id="batch-file-input" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:6px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+          <div style="font-size:13.5px;font-weight:700;">Ketuk atau tarik file Excel / CSV</div>
+          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;">Auto-deteksi kolom Nama, Lat/Lon (DD/DMS/DM), atau UTM (Zona, Easting, Northing)</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label class="field-label" for="batch-paste">Atau tempel daftar koordinat (1 titik per baris)</label>
+          <textarea id="batch-paste" class="mono" rows="5" placeholder="ST-01, -7.782921, 110.367085, Sampel Tanah, Lahan kering&#10;ST-02, -7.801363, 110.364787, Patok, Titik ikat&#10;ST-03, 49S 430040 9137277, Observasi, Contoh UTM"></textarea>
+        </div>
+        <div class="btn-grid-2" style="margin-top:10px;">
+          <button type="button" class="btn btn-primary" id="btn-parse-batch">Konversi Massal</button>
+          <button type="button" class="btn" id="btn-batch-template">Muat Contoh Data</button>
+        </div>
+      </div>
+
+      <div class="glass-card" id="batch-result-card" style="display:none;">
+        <div class="card-head">
+          <div class="card-title">Hasil Batch (<span id="batch-count">0</span> titik)</div>
+          <span class="badge ok" id="batch-err-badge">Semua valid</span>
+        </div>
+        <div class="table-wrap" style="margin-bottom:12px;">
+          <table id="batch-table">
+            <thead>
+              <tr>
+                <th>Kode/Nama</th>
+                <th>DD</th>
+                <th>DMS</th>
+                <th>DM</th>
+                <th>UTM</th>
+                <th>Kategori</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-grid-3">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-batch-save-all">Simpan Semua</button>
+          <button type="button" class="btn btn-sm" id="btn-batch-dl-xlsx">Unduh Excel</button>
+          <button type="button" class="btn btn-sm" id="btn-batch-dl-csv">Unduh CSV</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: PETA & UKUR (FULLSCREEN AVENZA-STYLE) -->
+  <section id="view-peta" class="view">
+    <div class="map-fs-wrap">
+      <div id="mini-map"></div>
+      <div id="offline-map-box" class="offline-map-fallback" style="display:none;">
+        <canvas id="offline-plot-canvas" width="900" height="1100"></canvas>
+        <div style="font-size:11.5px;color:var(--ink-muted);margin-top:6px;">Mode offline aktif · menampilkan plot posisi relatif / GeoPDF.</div>
+      </div>
+
+      <!-- Subtle center crosshair -->
+      <div class="map-crosshair" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="7" stroke="#0f172a" stroke-width="1.6"/>
+          <path d="M14 2v7M14 19v7M2 14h7M19 14h7" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="1.8" fill="#0f766e"/>
+        </svg>
+      </div>
+
+      <!-- Top Floating Coord & Live GPS Pill -->
+      <div class="map-hud-top">
+        <div class="map-coord-pill" id="map-coord-pill">
+          <span class="status-dot offline" id="map-gps-dot"></span>
+          <span class="mono" id="map-hud-coord">-7.782921, 110.367085</span>
+          <span class="badge neutral" id="map-hud-elev" style="padding:2px 7px;font-size:10px;">— m</span>
+          <span class="badge neutral" id="map-hud-acc" style="padding:2px 7px;font-size:10px;">GPS Off</span>
+        </div>
+      </div>
+
+      <!-- Right Floating Action Stack -->
+      <div class="map-hud-right">
+        <button type="button" class="map-fab" id="btn-map-layers" title="Pilih Basemap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+        <button type="button" class="map-fab" id="btn-map-geopdf-drawer" title="Overlay GeoPDF">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+          <span class="map-fab-dot" id="geopdf-fab-dot"></span>
+        </button>
+        <button type="button" class="map-fab" id="btn-map-measure-drawer" title="Ukur Jarak, Azimuth & Luas">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></svg>
+        </button>
+        <button type="button" class="map-fab" id="btn-map-fit" title="Pusatkan Semua Titik">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+
+      <!-- Basemap Popover -->
+      <div class="map-basemap-pop" id="map-basemap-pop">
+        <div class="segmented segmented-3" id="basemap-tabs">
+          <button type="button" data-layer="satelit" class="active">Satelit</button>
+          <button type="button" data-layer="jalan">Jalan</button>
+          <button type="button" data-layer="topo">Topo</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Live GPS & Quick Add Point -->
+      <div class="map-hud-bottom-right">
+        <button type="button" class="map-fab map-fab-gps" id="btn-map-live-gps" title="Ikuti Posisi Saya (Live GPS)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+        </button>
+        <button type="button" class="map-fab map-fab-add" id="btn-map-add-point" title="Simpan Titik di Posisi Peta / GPS">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Titik
+        </button>
+      </div>
+
+      <!-- Slide-up Drawer: GeoPDF Overlay -->
+      <div class="map-drawer" id="drawer-geopdf">
+        <div class="drawer-handle"></div>
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+            Overlay Peta GeoPDF
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="badge neutral" id="geopdf-status-badge">Belum Ada</span>
+            <button type="button" class="btn btn-sm btn-icon" data-close-drawer="drawer-geopdf" aria-label="Tutup">✕</button>
+          </div>
+        </div>
+
+        <div class="geopdf-box" id="geopdf-dropzone">
+          <input type="file" id="geopdf-file-input" accept=".pdf,application/pdf" style="display:none;">
+          <div style="font-size:13px;font-weight:700;color:#0f766e;" id="geopdf-drop-title">+ Tambah Workspace GeoPDF (.pdf)</div>
+          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">Auto-baca georeferensi ISO 32000-1 (QGIS / ArcGIS / GDAL) · tersimpan offline</div>
+        </div>
+
+        <div id="geopdf-ws-wrap" style="display:none;margin-top:10px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-muted);margin-bottom:5px;">
+            Workspace Tersimpan Offline (<span id="geopdf-ws-count">0</span>)
+          </div>
+          <div class="ws-list" id="geopdf-ws-list"></div>
+        </div>
+
+        <div id="geopdf-active-panel" class="geopdf-meta" style="display:none;margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong id="geopdf-file-name" style="font-size:12.5px;word-break:break-word;">—</strong>
+            <span class="card-meta" id="geopdf-file-size">—</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--ink-soft);" id="geopdf-bounds-info">—</div>
+          <div class="geopdf-slider-row">
+            <label for="geopdf-opacity" style="margin:0;white-space:nowrap;">Transparansi</label>
+            <input type="range" id="geopdf-opacity" min="0" max="100" value="85">
+            <span class="tabular" id="geopdf-opacity-val" style="min-width:34px;text-align:right;font-weight:700;">85%</span>
+          </div>
+          <div class="btn-grid-3">
+            <button type="button" class="btn btn-sm" id="btn-geopdf-toggle">Sembunyikan</button>
+            <button type="button" class="btn btn-sm" id="btn-geopdf-fit">Fokus Peta</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-geopdf-clear">Hapus</button>
+          </div>
+        </div>
+
+        <div id="geopdf-manual-bounds" style="display:none;margin-top:10px;">
+          <div style="font-size:11.5px;color:#b45309;background:rgba(254,243,199,0.75);border:1px solid rgba(217,119,6,0.25);padding:8px 10px;border-radius:11px;margin-bottom:8px;">
+            Metadata GeoPDF tidak terbaca otomatis. Masukkan batas sudut koordinat DD manual:
+          </div>
+          <div class="input-grid-2" style="margin-bottom:6px;">
+            <div>
+              <label class="field-label" for="gp-south">Selatan (Min Lat)</label>
+              <input type="text" id="gp-south" class="mono" inputmode="decimal" placeholder="-7.8100">
+            </div>
+            <div>
+              <label class="field-label" for="gp-west">Barat (Min Lon)</label>
+              <input type="text" id="gp-west" class="mono" inputmode="decimal" placeholder="110.3550">
+            </div>
+          </div>
+          <div class="input-grid-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="gp-north">Utara (Max Lat)</label>
+              <input type="text" id="gp-north" class="mono" inputmode="decimal" placeholder="-7.7750">
+            </div>
+            <div>
+              <label class="field-label" for="gp-east">Timur (Max Lon)</label>
+              <input type="text" id="gp-east" class="mono" inputmode="decimal" placeholder="110.3800">
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-geopdf-apply-bounds" style="width:100%;">Terapkan Batas GeoPDF</button>
+        </div>
+      </div>
+
+      <!-- Slide-up Drawer: Distance, Azimuth & Area -->
+      <div class="map-drawer" id="drawer-measure">
+        <div class="drawer-handle"></div>
+        <div class="card-head">
+          <div class="card-title">Ukur Jarak, Azimuth &amp; Luas Area</div>
+          <button type="button" class="btn btn-sm btn-icon" data-close-drawer="drawer-measure" aria-label="Tutup">✕</button>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;">Jarak &amp; Azimuth (2 Titik · Geodesik WGS84)</div>
+          <div class="input-grid-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="dist-pt-a">Titik Awal (A)</label>
+              <select id="dist-pt-a"></select>
+            </div>
+            <div>
+              <label class="field-label" for="dist-pt-b">Titik Tujuan (B)</label>
+              <select id="dist-pt-b"></select>
+            </div>
+          </div>
+          <div class="measure-readout">
+            <div class="stat-chip">
+              <div class="k">Jarak</div>
+              <div class="v tabular" id="meas-dist">—</div>
+            </div>
+            <div class="stat-chip">
+              <div class="k">Azimuth A→B</div>
+              <div class="v tabular" id="meas-az">—</div>
+            </div>
+            <div class="stat-chip">
+              <div class="k">Back Azimuth</div>
+              <div class="v tabular" id="meas-baz">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:700;color:var(--ink-soft);">Estimasi Luas Area (3+ Titik)</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-area-use-all">Pilih Semua</button>
+              <button type="button" class="btn btn-sm" id="btn-area-clear">Reset</button>
+            </div>
+          </div>
+          <div class="area-point-list" id="area-chips" style="margin-bottom:8px;"></div>
+          <div class="measure-readout">
+            <div class="stat-chip">
+              <div class="k">Luas (m²)</div>
+              <div class="v tabular" id="area-m2">—</div>
+            </div>
+            <div class="stat-chip">
+              <div class="k">Luas (ha)</div>
+              <div class="v tabular" id="area-ha">—</div>
+            </div>
+            <div class="stat-chip">
+              <div class="k">Keliling</div>
+              <div class="v tabular" id="area-perim">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: EKSPOR -->
+  <section id="view-ekspor" class="view">
+    <div class="stack">
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Ekspor Data Survei
+          </div>
+          <span class="badge ok" id="export-count-badge">0 titik</span>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="export-cat-filter">Filter Kategori Ekspor</label>
+          <select id="export-cat-filter"></select>
+        </div>
+
+        <div class="export-grid">
+          <button type="button" class="export-tile" id="btn-exp-geojson">
+            <div class="export-icon" style="background:linear-gradient(135deg,#0f766e,#0369a1);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            </div>
+            <strong>GeoJSON (.geojson)</strong>
+            <span>Siap dibuka langsung di QGIS, ArcGIS, atau Leaflet (WGS84).</span>
+          </button>
+
+          <button type="button" class="export-tile" id="btn-exp-kml">
+            <div class="export-icon" style="background:linear-gradient(135deg,#0d9488,#0f766e);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <strong>KML (.kml)</strong>
+            <span>Kompatibel Google Earth &amp; Google My Maps lengkap deskripsi.</span>
+          </button>
+
+          <button type="button" class="export-tile" id="btn-exp-xlsx">
+            <div class="export-icon" style="background:linear-gradient(135deg,#059669,#047857);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            </div>
+            <strong>Excel (.xlsx)</strong>
+            <span>Tabel lengkap DD, DMS, DM, UTM, akurasi, elevasi &amp; link Maps.</span>
+          </button>
+
+          <button type="button" class="export-tile" id="btn-exp-csv">
+            <div class="export-icon" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+            </div>
+            <strong>CSV (.csv)</strong>
+            <span>Ringan, bisa dibuka di Excel, Spreadsheet, &amp; GIS mana saja.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- WhatsApp Summary Card -->
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">Ringkasan Teks WhatsApp</div>
+          <span class="badge ok">Siap Kirim</span>
+        </div>
+        <textarea id="wa-preview" class="mono" rows="7" style="font-size:12px;margin-bottom:10px;"></textarea>
+        <div class="btn-grid-2">
+          <button type="button" class="btn" id="btn-wa-copy">Salin Teks</button>
+          <a class="btn btn-primary" id="btn-wa-open" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>
+        </div>
+      </div>
+
+      <!-- Local Backup -->
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-title">Cadangan Lokal (JSON)</div>
+          <span class="card-meta" id="storage-size-label">0 KB</span>
+        </div>
+        <div class="btn-grid-3">
+          <button type="button" class="btn btn-sm" id="btn-backup-json">Unduh Backup</button>
+          <button type="button" class="btn btn-sm" id="btn-restore-json">Pulihkan</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-clear-all">Hapus Semua</button>
+        </div>
+        <input type="file" id="restore-file-input" accept=".json" style="display:none;">
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Floating Liquid Glass Bottom Dock -->
+<nav class="dock-wrap" aria-label="Navigasi utama">
+  <div class="dock" id="bottom-dock">
+    <button type="button" data-view="konversi" class="active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+      <span>Konversi</span>
+    </button>
+    <button type="button" data-view="titik">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Titik</span>
+      <span class="dock-badge" id="dock-count-badge">0</span>
+    </button>
+    <button type="button" data-view="batch">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Batch</span>
+    </button>
+    <button type="button" data-view="peta">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+      <span>Peta</span>
+    </button>
+    <button type="button" data-view="ekspor">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Ekspor</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Save/Edit Point Modal -->
+<div class="modal-backdrop" id="modal-point">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title" id="modal-point-title">Simpan Titik Survei</div>
+      <button type="button" class="btn btn-sm btn-icon" id="modal-point-close" aria-label="Tutup">✕</button>
+    </div>
+    <div class="stack">
+      <div>
+        <label class="field-label" for="mp-name">Kode / Nama Titik</label>
+        <input type="text" id="mp-name" placeholder="Contoh: ST-01, Patok B1, Bor 3">
+      </div>
+      <div class="input-grid-2">
+        <div>
+          <label class="field-label" for="mp-cat">Kategori</label>
+          <select id="mp-cat"></select>
+        </div>
+        <div>
+          <label class="field-label" for="mp-elev">Elevasi (m dpl)</label>
+          <div style="display:flex;gap:5px;">
+            <input type="number" id="mp-elev" class="mono" step="0.1" placeholder="Auto DEM">
+            <button type="button" class="btn btn-sm" id="btn-mp-fetch-elev" title="Ambil elevasi DEM (Open-Meteo)" style="padding:0 9px;flex-shrink:0;">DEM</button>
+          </div>
+        </div>
+      </div>
+      <div class="input-grid-2">
+        <div>
+          <label class="field-label" for="mp-lat">Latitude (DD)</label>
+          <input type="text" id="mp-lat" class="mono" inputmode="decimal">
+        </div>
+        <div>
+          <label class="field-label" for="mp-lon">Longitude (DD)</label>
+          <input type="text" id="mp-lon" class="mono" inputmode="decimal">
+        </div>
+      </div>
+      <div>
+        <label class="field-label">Desain Simbol Titik</label>
+        <div class="marker-picker" id="mp-marker-picker"></div>
+      </div>
+      <div>
+        <label class="field-label" for="mp-note">Catatan Lapangan</label>
+        <textarea id="mp-note" rows="3" placeholder="Tutupan lahan, kondisi tanah, cuaca, atau keterangan survei..."></textarea>
+      </div>
+      <div>
+        <label class="field-label">Foto Titik (Auto Watermark Koordinat)</label>
+        <div class="photo-box">
+          <input type="file" id="mp-photo-input" accept="image/*" style="display:none;">
+          <input type="file" id="mp-camera-input" accept="image/*" capture="environment" style="display:none;">
+          <div id="mp-photo-preview-wrap" style="display:none;">
+            <img id="mp-photo-preview" class="photo-preview-img" alt="Pratinjau foto titik">
+            <div class="btn-grid-2" style="margin-top:6px;">
+              <button type="button" class="btn btn-sm" id="btn-mp-photo-dl">Unduh Foto</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-mp-photo-clear">Hapus Foto</button>
+            </div>
+          </div>
+          <div class="btn-grid-2">
+            <button type="button" class="btn btn-sm" id="btn-mp-camera">📷 Kamera</button>
+            <button type="button" class="btn btn-sm" id="btn-mp-gallery">🖼️ Galeri</button>
+          </div>
+        </div>
+      </div>
+      <div class="btn-grid-2">
+        <button type="button" class="btn" id="mp-cancel">Batal</button>
+        <button type="button" class="btn btn-primary" id="mp-save">Simpan Titik</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-backdrop" id="modal-confirm">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title" id="mc-title">Konfirmasi</div>
+    </div>
+    <p id="mc-message" style="font-size:13.5px;color:var(--ink-soft);margin:0 0 14px;line-height:1.45;"></p>
+    <div class="btn-grid-2">
+      <button type="button" class="btn" id="mc-cancel">Batal</button>
+      <button type="button" class="btn btn-danger" id="mc-ok">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA / Offline Modal -->
+<!-- Photo Lightbox Modal -->
+<div class="modal-backdrop" id="modal-photo">
+  <div class="modal-sheet" style="max-width:540px;">
+    <div class="card-head">
+      <div class="card-title" id="mphoto-title">Foto Titik</div>
+      <button type="button" class="btn btn-sm btn-icon" id="modal-photo-close" aria-label="Tutup">✕</button>
+    </div>
+    <img id="mphoto-img" style="width:100%;max-height:68vh;object-fit:contain;border-radius:14px;background:#0f172a;margin-bottom:10px;" alt="Foto titik ber-watermark">
+    <div class="btn-grid-2">
+      <button type="button" class="btn" id="mphoto-close-btn">Tutup</button>
+      <button type="button" class="btn btn-primary" id="mphoto-dl-btn">Unduh JPG</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-pwa">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title">Status Offline &amp; Pasang PointMap</div>
+      <button type="button" class="btn btn-sm btn-icon" id="modal-pwa-close" aria-label="Tutup">✕</button>
+    </div>
+    <div class="stack" style="font-size:13px;color:var(--ink-soft);line-height:1.5;">
+      <div class="glass-sub" style="padding:11px 12px;">
+        <strong>Status Koneksi:</strong> <span id="pwa-net-status">Online</span><br>
+        <strong>Penyimpanan Lokal:</strong> <span id="pwa-storage-info">0 titik tersimpan di perangkat</span>
+      </div>
+      <div class="glass-sub" style="padding:11px 12px;">
+        <strong>Pasang di iPhone (Safari):</strong><br>
+        Ketuk ikon <b>Bagikan</b> (kotak panah atas) → pilih <b>Tambah ke Layar Utama</b> → ketuk <b>Tambah</b>.
+      </div>
+      <div class="glass-sub" style="padding:11px 12px;">
+        <strong>Pasang di Android (Chrome):</strong><br>
+        Ketuk menu <b>⋮</b> → pilih <b>Tambahkan ke layar utama</b> / <b>Instal aplikasi</b>.
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-muted);">
+        Konverter DD/DMS/DM/UTM, penyimpanan titik, impor CSV/teks, kalkulasi jarak/azimuth/luas, serta ekspor GeoJSON/KML/CSV bekerja penuh tanpa internet. Peta satelit/jalan &amp; file <code>.xlsx</code> membutuhkan koneksi saat memuat library/tile.
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-android-install" style="display:none;">Instal PointMap di Perangkat</button>
+      <button type="button" class="btn" id="pwa-ok-btn">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "titikku_points_v1";
+  const DEFAULT_CATEGORIES = ["Sampel Tanah", "Patok", "Infrastruktur", "Observasi", "Sumber Air", "Lainnya"];
+  const MARKER_DESIGNS = [
+    { id: "pin", label: "Pin", color: "#ea580c", svg: (sz=26, c="#ea580c") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><path d="M14 2C8.5 2 4 6.5 4 12c0 7 10 14 10 14s10-7 10-14C24 6.5 19.5 2 14 2Z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="14" cy="12" r="4" fill="#fff"/></svg>` },
+    { id: "cross", label: "Bidikan", color: "#0f766e", svg: (sz=26, c="#0f766e") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="9" fill="rgba(255,255,255,0.88)" stroke="${c}" stroke-width="2.4"/><path d="M14 2v6M14 20v6M2 14h6M20 14h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><circle cx="14" cy="14" r="2.6" fill="#ea580c"/></svg>` },
+    { id: "flag", label: "Bendera", color: "#d97706", svg: (sz=26, c="#d97706") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><path d="M7 25V4" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 4h14l-3.5 5.2L21 14.5H7V4Z" fill="${c}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>` },
+    { id: "square", label: "Patok", color: "#1e293b", svg: (sz=26, c="#1e293b") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><rect x="5" y="5" width="18" height="18" rx="4" fill="${c}" stroke="#fff" stroke-width="2"/><rect x="10" y="10" width="8" height="8" rx="1.5" fill="#ea580c"/></svg>` },
+    { id: "star", label: "Bintang", color: "#dc2626", svg: (sz=26, c="#dc2626") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><path d="M14 2.5l3.3 6.8 7.5 1.1-5.4 5.3 1.3 7.5L14 19.6l-6.7 3.6 1.3-7.5-5.4-5.3 7.5-1.1L14 2.5Z" fill="${c}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>` },
+    { id: "dot", label: "Titik", color: "#0284c7", svg: (sz=26, c="#0284c7") => `<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="9.5" fill="${c}" fill-opacity="0.22"/><circle cx="14" cy="14" r="6" fill="${c}" stroke="#fff" stroke-width="2.4"/></svg>` }
+  ];
+  function getMarkerDesign(styleId) {
+    return MARKER_DESIGNS.find(m => m.id === styleId) || MARKER_DESIGNS[0];
+  }
+  function renderMarkerPicker(selectedId = "pin") {
+    const wrap = document.getElementById("mp-marker-picker");
+    if (!wrap) return;
+    wrap.innerHTML = MARKER_DESIGNS.map(m =>
+      `<button type="button" class="marker-opt ${m.id === selectedId ? "active" : ""}" data-mstyle="${m.id}">${m.svg(24, m.color)}<span>${m.label}</span></button>`
+    ).join("");
+  }
+  const PRESETS = [
+    { label: "Tugu Yogyakarta", lat: -7.782921, lon: 110.367085 },
+    { label: "Titik Nol Jogja", lat: -7.801363, lon: 110.364787 },
+    { label: "Alun-Alun Utara", lat: -7.804350, lon: 110.365520 }
+  ];
+
+  // State
+  let state = {
+    lat: -7.782921,
+    lon: 110.367085,
+    accuracy: null,
+    elevation: null,
+    inputMode: "dd",
+    activeView: "konversi",
+    catFilter: "Semua",
+    search: "",
+    points: [],
+    batchRows: [],
+    basemap: "satelit",
+    areaSelectedIds: [],
+    editingId: null,
+    selectedMarkerStyle: "pin",
+    geopdfWorkspaces: [],
+    tempPhotoDataUrl: null,
+    tempPhotoRemoved: false,
+    photoThumbs: {},
+    geopdf: null,
+    geopdfVisible: true,
+    geopdfOpacity: 0.85
+  };
+
+  let map = null;
+  let tileLayer = null;
+  let markerLayer = null;
+  let overlayLayer = null;
+  let activeMarker = null;
+  let geopdfOverlay = null;
+  let liveGpsWatchId = null;
+  let liveGpsMarker = null;
+  let liveGpsCircle = null;
+  let liveGpsPos = null;
+  let mapHudFormat = "dd";
+  let elevCache = {};
+  let elevTimer = null;
+  let lastHudElev = null;
+
+  async function fetchElevationDEM(lat, lon) {
+    if (!isValidLatLon(lat, lon) || !navigator.onLine) return null;
+    const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    if (key in elevCache) return elevCache[key];
+    try {
+      const url = `https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && Array.isArray(data.elevation) && Number.isFinite(data.elevation[0])) {
+        const val = Number(data.elevation[0]);
+        elevCache[key] = val;
+        return val;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function scheduleHudElevation(lat, lon) {
+    const el = document.getElementById("map-hud-elev");
+    if (!el) return;
+    if (elevTimer) clearTimeout(elevTimer);
+    elevTimer = setTimeout(async () => {
+      const val = await fetchElevationDEM(lat, lon);
+      if (val !== null) {
+        lastHudElev = val;
+        el.textContent = `${val.toFixed(0)} m`;
+        el.className = "badge ok";
+      } else {
+        el.textContent = "— m";
+        el.className = "badge neutral";
+      }
+    }, 450);
+  }
+  let deferredInstallPrompt = null;
+  let confirmCallback = null;
+
+  // Helpers: Safe localStorage
+  function loadPoints() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function savePoints() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.points));
+    } catch (e) {
+      toast("Penyimpanan lokal penuh atau tidak tersedia.", "err");
+    }
+    updateBadges();
+  }
+
+  function getStorageSizeKB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || "";
+      return (new Blob([raw]).size / 1024).toFixed(1);
+    } catch (e) {
+      return "0.0";
+    }
+  }
+
+  function uid() {
+    return "pt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function toast(msg, type = "info") {
+    const wrap = document.getElementById("toast-wrap");
+    const el = document.createElement("div");
+    el.className = "toast" + (type === "ok" ? " ok" : type === "err" ? " err" : "");
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.2s";
+      setTimeout(() => el.remove(), 220);
+    }, 2400);
+  }
+
+  function copyText(text, label = "Teks disalin") {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast(label, "ok")).catch(() => fallbackCopy(text, label));
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+  function fallbackCopy(text, label) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      toast(label, "ok");
+    } catch (e) {
+      toast("Gagal menyalin teks.", "err");
+    }
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ==============================
+  // WGS84 GEODESY ENGINE
+  // ==============================
+  const WGS84 = {
+    a: 6378137.0,
+    f: 1 / 298.257223563,
+    k0: 0.9996
+  };
+  WGS84.b = WGS84.a * (1 - WGS84.f);
+  WGS84.e2 = 2 * WGS84.f - WGS84.f * WGS84.f;
+  WGS84.ep2 = WGS84.e2 / (1 - WGS84.e2);
+
+  function isValidLatLon(lat, lon) {
+    return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+  }
+
+  function isIndonesianZone(zone, hemi) {
+    // Indonesia spans roughly 46N–54S (90°E–144°E)
+    return zone >= 46 && zone <= 54 && (hemi === "N" || hemi === "S");
+  }
+
+  function latLonToUTM(lat, lon, forceZone = null) {
+    const { a, e2, ep2, k0 } = WGS84;
+    const latRad = lat * Math.PI / 180;
+    const lonRad = lon * Math.PI / 180;
+    let zone = forceZone || (Math.floor((lon + 180) / 6) + 1);
+    zone = Math.max(1, Math.min(60, zone));
+    const hemi = lat >= 0 ? "N" : "S";
+    const lonOrigin = (zone - 1) * 6 - 180 + 3;
+    const lonOriginRad = lonOrigin * Math.PI / 180;
+
+    const sinLat = Math.sin(latRad);
+    const cosLat = Math.cos(latRad);
+    const tanLat = Math.tan(latRad);
+
+    const N = a / Math.sqrt(1 - e2 * sinLat * sinLat);
+    const T = tanLat * tanLat;
+    const C = ep2 * cosLat * cosLat;
+    const A = cosLat * (lonRad - lonOriginRad);
+
+    const M = a * (
+      (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * latRad -
+      (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * latRad) +
+      (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * latRad) -
+      (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * latRad)
+    );
+
+    const easting = k0 * N * (
+      A + (1 - T + C) * Math.pow(A, 3) / 6 +
+      (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120
+    ) + 500000.0;
+
+    let northing = k0 * (
+      M + N * tanLat * (
+        A * A / 2 +
+        (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 +
+        (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720
+      )
+    );
+    if (lat < 0) northing += 10000000.0;
+
+    return { zone, hemi, zoneLabel: zone + hemi, easting, northing };
+  }
+
+  function utmToLatLon(easting, northing, zone, hemi) {
+    const { a, e2, ep2, k0 } = WGS84;
+    if (!Number.isFinite(easting) || !Number.isFinite(northing) || zone < 1 || zone > 60) return null;
+    const x = easting - 500000.0;
+    const y = hemi === "S" ? northing - 10000000.0 : northing;
+    const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const M = y / k0;
+    const mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+
+    const phi1 = mu +
+      (3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32) * Math.sin(2 * mu) +
+      (21 * e1 * e1 / 16 - 55 * Math.pow(e1, 4) / 32) * Math.sin(4 * mu) +
+      (151 * Math.pow(e1, 3) / 96) * Math.sin(6 * mu) +
+      (1097 * Math.pow(e1, 4) / 512) * Math.sin(8 * mu);
+
+    const sinP = Math.sin(phi1), cosP = Math.cos(phi1), tanP = Math.tan(phi1);
+    const N1 = a / Math.sqrt(1 - e2 * sinP * sinP);
+    const T1 = tanP * tanP;
+    const C1 = ep2 * cosP * cosP;
+    const R1 = a * (1 - e2) / Math.pow(1 - e2 * sinP * sinP, 1.5);
+    const D = x / (N1 * k0);
+
+    const latRad = phi1 - (N1 * tanP / R1) * (
+      D * D / 2 -
+      (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * Math.pow(D, 4) / 24 +
+      (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * Math.pow(D, 6) / 720
+    );
+
+    const lonOrigin = (zone - 1) * 6 - 180 + 3;
+    const lonRad = (
+      D - (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6 +
+      (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * Math.pow(D, 5) / 120
+    ) / cosP;
+
+    const lat = latRad * 180 / Math.PI;
+    const lon = lonOrigin + lonRad * 180 / Math.PI;
+    return isValidLatLon(lat, lon) ? { lat, lon } : null;
+  }
+
+  function ddToDMS(val, isLat) {
+    const abs = Math.abs(val);
+    let d = Math.floor(abs);
+    const mFull = (abs - d) * 60;
+    let m = Math.floor(mFull);
+    let s = (mFull - m) * 60;
+    if (s >= 59.995) { s = 0; m += 1; }
+    if (m >= 60) { m = 0; d += 1; }
+    const hemi = isLat ? (val >= 0 ? "N" : "S") : (val >= 0 ? "E" : "W");
+    return { d, m, s, hemi, str: `${d}° ${String(m).padStart(2, "0")}' ${s.toFixed(2).padStart(5, "0")}" ${hemi}` };
+  }
+
+  function ddToDM(val, isLat) {
+    const abs = Math.abs(val);
+    let d = Math.floor(abs);
+    let m = (abs - d) * 60;
+    if (m >= 59.99995) { m = 0; d += 1; }
+    const hemi = isLat ? (val >= 0 ? "N" : "S") : (val >= 0 ? "E" : "W");
+    return { d, m, hemi, str: `${d}° ${m.toFixed(4).padStart(7, "0")}' ${hemi}` };
+  }
+
+  function formatAll(lat, lon) {
+    const utm = latLonToUTM(lat, lon);
+    const dmsLat = ddToDMS(lat, true), dmsLon = ddToDMS(lon, false);
+    const dmLat = ddToDM(lat, true), dmLon = ddToDM(lon, false);
+    return {
+      dd: `${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+      dms: `${dmsLat.str}, ${dmsLon.str}`,
+      dm: `${dmLat.str}, ${dmLon.str}`,
+      utm: `${utm.zoneLabel} ${utm.easting.toFixed(2)} mE, ${utm.northing.toFixed(2)} mN`,
+      utmObj: utm,
+      dmsLat, dmsLon, dmLat, dmLon
+    };
+  }
+
+  function compassDir(deg) {
+    const dirs = ["U", "UUT", "TL", "TTL", "T", "TTG", "TG", "STG", "S", "SBD", "BD", "BBD", "B", "BBL", "BL", "UBL"];
+    return dirs[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+  }
+
+  // Vincenty inverse on WGS84 (with Haversine fallback)
+  function geodesicDistanceAzimuth(lat1, lon1, lat2, lon2) {
+    if (Math.abs(lat1 - lat2) < 1e-12 && Math.abs(lon1 - lon2) < 1e-12) {
+      return { distance: 0, azimuth: 0, backAzimuth: 0 };
+    }
+    const { a, b, f } = WGS84;
+    const L = (lon2 - lon1) * Math.PI / 180;
+    const U1 = Math.atan((1 - f) * Math.tan(lat1 * Math.PI / 180));
+    const U2 = Math.atan((1 - f) * Math.tan(lat2 * Math.PI / 180));
+    const sinU1 = Math.sin(U1), cosU1 = Math.cos(U1);
+    const sinU2 = Math.sin(U2), cosU2 = Math.cos(U2);
+
+    let lambda = L, lambdaP = 2 * Math.PI, iter = 100;
+    let sinSigma = 0, cosSigma = 0, sigma = 0, sinAlpha = 0, cosSqAlpha = 0, cos2SigmaM = 0;
+
+    while (Math.abs(lambda - lambdaP) > 1e-12 && --iter > 0) {
+      const sinL = Math.sin(lambda), cosL = Math.cos(lambda);
+      sinSigma = Math.sqrt(
+        (cosU2 * sinL) ** 2 +
+        (cosU1 * sinU2 - sinU1 * cosU2 * cosL) ** 2
+      );
+      if (sinSigma === 0) return { distance: 0, azimuth: 0, backAzimuth: 0 };
+      cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosL;
+      sigma = Math.atan2(sinSigma, cosSigma);
+      sinAlpha = (cosU1 * cosU2 * sinL) / sinSigma;
+      cosSqAlpha = 1 - sinAlpha * sinAlpha;
+      cos2SigmaM = cosSqAlpha === 0 ? 0 : cosSigma - (2 * sinU1 * sinU2) / cosSqAlpha;
+      const C = (f / 16) * cosSqAlpha * (4 + f * (4 - 3 * cosSqAlpha));
+      lambdaP = lambda;
+      lambda = L + (1 - C) * f * sinAlpha * (sigma + C * sinSigma * (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)));
+    }
+
+    if (iter === 0) {
+      // Haversine fallback
+      const R = 6371008.8;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dLon / 2) ** 2;
+      const d = 2 * R * Math.asin(Math.sqrt(h));
+      const y = Math.sin(dLon) * Math.cos(p2);
+      const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dLon);
+      const az = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+      return { distance: d, azimuth: az, backAzimuth: (az + 180) % 360 };
+    }
+
+    const uSq = cosSqAlpha * (a * a - b * b) / (b * b);
+    const A = 1 + (uSq / 16384) * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)));
+    const B = (uSq / 1024) * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)));
+    const deltaSigma = B * sinSigma * (cos2SigmaM + (B / 4) * (cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM) - (B / 6) * cos2SigmaM * (-3 + 4 * sinSigma * sinSigma) * (-3 + 4 * cos2SigmaM * cos2SigmaM)));
+    const s = b * A * (sigma - deltaSigma);
+    const az = ((Math.atan2(cosU2 * Math.sin(lambda), cosU1 * sinU2 - sinU1 * cosU2 * Math.cos(lambda)) * 180 / Math.PI) + 360) % 360;
+    const baz = ((Math.atan2(cosU1 * Math.sin(lambda), -sinU1 * cosU2 + cosU1 * sinU2 * Math.cos(lambda)) * 180 / Math.PI) + 180) % 360;
+    return { distance: s, azimuth: az, backAzimuth: baz };
+  }
+
+  // Polygon geodesic area (spherical excess on WGS84 authalic radius) + perimeter
+  function polygonAreaAndPerimeter(pts) {
+    if (pts.length < 3) return { area: 0, perimeter: 0 };
+    const R = 6371007.1809; // WGS84 authalic radius
+    let sum = 0;
+    let perimeter = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % pts.length];
+      const lat1 = p1.lat * Math.PI / 180;
+      const lat2 = p2.lat * Math.PI / 180;
+      const dLon = (p2.lon - p1.lon) * Math.PI / 180;
+      sum += dLon * (2 + Math.sin(lat1) + Math.sin(lat2));
+      perimeter += geodesicDistanceAzimuth(p1.lat, p1.lon, p2.lat, p2.lon).distance;
+    }
+    return { area: Math.abs(sum * R * R / 2), perimeter };
+  }
+
+  // Smart coordinate parser (DD, DMS, DM, UTM)
+  function parseCoordinateLine(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const s = raw.trim().replace(/\s+/g, " ");
+    if (!s) return null;
+
+    // 1. Check UTM pattern: "49S 430187 9139652" or "49M 430187.5, 9139652.2" or "430187 9139652 49S"
+    const utmA = s.match(/^(?:zone?\s*)?(\d{1,2})\s*([NSns])\s*[,;\s]\s*(\d{5,7}(?:[.,]\d+)?)\s*(?:mE|E)?\s*[,;\s]\s*(\d{6,8}(?:[.,]\d+)?)\s*(?:mN|N)?$/i);
+    if (utmA) {
+      const zone = parseInt(utmA[1], 10);
+      const hemi = utmA[2].toUpperCase();
+      const e = parseFloat(utmA[3].replace(",", "."));
+      const n = parseFloat(utmA[4].replace(",", "."));
+      return utmToLatLon(e, n, zone, hemi);
+    }
+    const utmB = s.match(/^(\d{5,7}(?:[.,]\d+)?)\s*[,;\s]\s*(\d{6,8}(?:[.,]\d+)?)\s*[,;\s]\s*(\d{1,2})\s*([NSns])$/i);
+    if (utmB) {
+      const e = parseFloat(utmB[1].replace(",", "."));
+      const n = parseFloat(utmB[2].replace(",", "."));
+      const zone = parseInt(utmB[3], 10);
+      const hemi = utmB[4].toUpperCase();
+      return utmToLatLon(e, n, zone, hemi);
+    }
+
+    // 2. Check DMS / DM with hemispheres (handles N/S/E/W and Indonesian LU/LS/BT/BB/U/T/B)
+    const cleanH = s
+      .replace(/LU/gi, "N").replace(/LS/gi, "S")
+      .replace(/BT/gi, "E").replace(/BB/gi, "W")
+      .replace(/[′’]/g, "'").replace(/[″”]/g, '"').replace(/º/g, "°");
+
+    const dmsTokens = cleanH.match(/([+-]?\d+(?:[.,]\d+)?)\s*°\s*(\d+(?:[.,]\d+)?)?\s*'?\s*(\d+(?:[.,]\d+)?)?\s*"?\s*([NSEW])?/gi);
+    if (dmsTokens && dmsTokens.length >= 2) {
+      const parsePart = (tok, idx) => {
+        const m = tok.match(/([+-]?\d+(?:[.,]\d+)?)\s*°\s*(?:(\d+(?:[.,]\d+)?)\s*'?)?\s*(?:(\d+(?:[.,]\d+)?)\s*"?)?\s*([NSEW])?/i);
+        if (!m) return NaN;
+        let deg = parseFloat(m[1].replace(",", "."));
+        const min = m[2] ? parseFloat(m[2].replace(",", ".")) : 0;
+        const sec = m[3] ? parseFloat(m[3].replace(",", ".")) : 0;
+        const sign = deg < 0 ? -1 : 1;
+        let val = Math.abs(deg) + min / 60 + sec / 3600;
+        val *= sign;
+        const h = (m[4] || "").toUpperCase();
+        if (h === "S" || h === "W") val = -Math.abs(val);
+        if (h === "N" || h === "E") val = Math.abs(val);
+        return { val, h, idx };
+      };
+      const p1 = parsePart(dmsTokens[0], 0);
+      const p2 = parsePart(dmsTokens[1], 1);
+      if (p1 && p2 && Number.isFinite(p1.val) && Number.isFinite(p2.val)) {
+        let lat = p1.val, lon = p2.val;
+        if (p1.h === "E" || p1.h === "W" || p2.h === "N" || p2.h === "S") {
+          lat = p2.val; lon = p1.val;
+        }
+        return isValidLatLon(lat, lon) ? { lat, lon } : null;
+      }
+    }
+
+    // 3. Check simple DD pair: "-7.782921, 110.367085" or "-7.782921 110.367085"
+    const ddPair = cleanH.match(/^([+-]?\d+(?:[.,]\d+)?)\s*([NS])?\s*[,;\s]\s*([+-]?\d+(?:[.,]\d+)?)\s*([EW])?$/i);
+    if (ddPair) {
+      let lat = parseFloat(ddPair[1].replace(",", "."));
+      let lon = parseFloat(ddPair[3].replace(",", "."));
+      if (ddPair[2] && ddPair[2].toUpperCase() === "S") lat = -Math.abs(lat);
+      if (ddPair[2] && ddPair[2].toUpperCase() === "N") lat = Math.abs(lat);
+      if (ddPair[4] && ddPair[4].toUpperCase() === "W") lon = -Math.abs(lon);
+      if (ddPair[4] && ddPair[4].toUpperCase() === "E") lon = Math.abs(lon);
+      return isValidLatLon(lat, lon) ? { lat, lon } : null;
+    }
+
+    return null;
+  }
+
+  function parseNumeric(val) {
+    if (val === null || val === undefined) return NaN;
+    const str = String(val).trim().replace(",", ".");
+    return str === "" ? NaN : parseFloat(str);
+  }
+
+  // ==============================
+  // UI INITIALIZATION
+  // ==============================
+  function populateZoneSelect() {
+    const sel = document.getElementById("in-utm-zone");
+    const opts = [];
+    for (let z = 46; z <= 54; z++) {
+      opts.push(`<option value="${z}N">${z}N (ID)</option>`);
+      opts.push(`<option value="${z}S">${z}S (ID)</option>`);
+    }
+    opts.push(`<option disabled>──────────</option>`);
+    for (let z = 1; z <= 60; z++) {
+      if (z >= 46 && z <= 54) continue;
+      opts.push(`<option value="${z}N">${z}N</option>`);
+      opts.push(`<option value="${z}S">${z}S</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    sel.value = "49S";
+  }
+
+  function populatePresets() {
+    const wrap = document.getElementById("preset-chips");
+    wrap.innerHTML = PRESETS.map((p, i) =>
+      `<button type="button" class="chip" data-preset="${i}">${p.label}</button>`
+    ).join("");
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn) return;
+      const p = PRESETS[Number(btn.dataset.preset)];
+      if (!p) return;
+      state.accuracy = null;
+      state.elevation = null;
+      setLatLon(p.lat, p.lon, true);
+      toast(`Dimuat: ${p.label}`, "ok");
+    });
+  }
+
+  function getAllCategories() {
+    const set = new Set(DEFAULT_CATEGORIES);
+    state.points.forEach(p => { if (p.category) set.add(p.category); });
+    return Array.from(set);
+  }
+
+  function setLatLon(lat, lon, syncAllInputs = true) {
+    if (!isValidLatLon(lat, lon)) {
+      document.getElementById("conv-status").textContent = "Koordinat di luar batas";
+      return;
+    }
+    state.lat = lat;
+    state.lon = lon;
+    const f = formatAll(lat, lon);
+
+    document.getElementById("out-dd").textContent = f.dd;
+    document.getElementById("out-dms").textContent = f.dms;
+    document.getElementById("out-dm").textContent = f.dm;
+    document.getElementById("out-utm").textContent = f.utm;
+    document.getElementById("gps-zone").textContent = f.utmObj.zoneLabel;
+    document.getElementById("conv-status").textContent = "Valid · WGS84";
+    document.getElementById("link-gmaps-active").href = `https://www.google.com/maps?q=${lat.toFixed(6)},${lon.toFixed(6)}`;
+
+    const badge = document.getElementById("id-zone-badge");
+    if (isIndonesianZone(f.utmObj.zone, f.utmObj.hemi)) {
+      badge.className = "badge ok";
+      badge.textContent = `Zona ${f.utmObj.zoneLabel} • Indonesia`;
+    } else {
+      badge.className = "badge warn";
+      badge.textContent = `Zona ${f.utmObj.zoneLabel} • Luar 46N–54S`;
+    }
+
+    if (syncAllInputs || state.inputMode !== "dd") {
+      document.getElementById("in-dd-lat").value = lat.toFixed(6);
+      document.getElementById("in-dd-lon").value = lon.toFixed(6);
+    }
+    if (syncAllInputs || state.inputMode !== "dms") {
+      document.getElementById("in-dms-lat-d").value = f.dmsLat.d;
+      document.getElementById("in-dms-lat-m").value = f.dmsLat.m;
+      document.getElementById("in-dms-lat-s").value = f.dmsLat.s.toFixed(2);
+      document.getElementById("in-dms-lat-h").value = f.dmsLat.hemi;
+      document.getElementById("in-dms-lon-d").value = f.dmsLon.d;
+      document.getElementById("in-dms-lon-m").value = f.dmsLon.m;
+      document.getElementById("in-dms-lon-s").value = f.dmsLon.s.toFixed(2);
+      document.getElementById("in-dms-lon-h").value = f.dmsLon.hemi;
+    }
+    if (syncAllInputs || state.inputMode !== "dm") {
+      document.getElementById("in-dm-lat-d").value = f.dmLat.d;
+      document.getElementById("in-dm-lat-m").value = f.dmLat.m.toFixed(4);
+      document.getElementById("in-dm-lat-h").value = f.dmLat.hemi;
+      document.getElementById("in-dm-lon-d").value = f.dmLon.d;
+      document.getElementById("in-dm-lon-m").value = f.dmLon.m.toFixed(4);
+      document.getElementById("in-dm-lon-h").value = f.dmLon.hemi;
+    }
+    if (syncAllInputs || state.inputMode !== "utm") {
+      const sel = document.getElementById("in-utm-zone");
+      sel.value = f.utmObj.zoneLabel;
+      document.getElementById("in-utm-e").value = f.utmObj.easting.toFixed(2);
+      document.getElementById("in-utm-n").value = f.utmObj.northing.toFixed(2);
+    }
+
+    updateGPSStats();
+    if (map) updateActiveMarkerOnMap();
+  }
+
+  function updateGPSStats() {
+    const accEl = document.getElementById("gps-acc");
+    const elevEl = document.getElementById("gps-elev");
+    if (state.accuracy !== null && Number.isFinite(state.accuracy)) {
+      let lbl = "Rendah";
+      if (state.accuracy <= 5) lbl = "Sangat Baik";
+      else if (state.accuracy <= 15) lbl = "Baik";
+      else if (state.accuracy <= 30) lbl = "Sedang";
+      accEl.textContent = `±${state.accuracy.toFixed(1)} m (${lbl})`;
+    } else {
+      accEl.textContent = "—";
+    }
+    elevEl.textContent = (state.elevation !== null && Number.isFinite(state.elevation))
+      ? `${state.elevation.toFixed(1)} m dpl`
+      : "—";
+  }
+
+  // ==============================
+  // GPS CAPTURE
+  // ==============================
+  function captureGPS() {
+    if (!navigator.geolocation) {
+      toast("Browser ini tidak mendukung GPS.", "err");
+      return;
+    }
+    const btn = document.getElementById("btn-gps");
+    const txt = document.getElementById("gps-btn-text");
+    btn.disabled = true;
+    txt.innerHTML = `<span class="spinner" style="display:inline-block;vertical-align:middle;margin-right:6px;"></span>Mencari sinyal...`;
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        btn.disabled = false;
+        txt.textContent = "Ambil Titik GPS";
+        state.accuracy = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null;
+        state.elevation = Number.isFinite(pos.coords.altitude) ? pos.coords.altitude : null;
+        setLatLon(pos.coords.latitude, pos.coords.longitude, true);
+        toast("Titik GPS berhasil diambil.", "ok");
+      },
+      (err) => {
+        btn.disabled = false;
+        txt.textContent = "Ambil Titik GPS";
+        const msg = err.code === 1
+          ? "Izin lokasi ditolak. Aktifkan izin GPS di pengaturan browser."
+          : err.code === 2
+            ? "Sinyal lokasi tidak tersedia."
+            : "Waktu tunggu GPS habis. Coba di area terbuka.";
+        toast(msg, "err");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  // ==============================
+  // SAVED POINTS CRUD
+  // ==============================
+  function updateBadges() {
+    const n = state.points.length;
+    document.getElementById("dock-count-badge").textContent = n;
+    document.getElementById("points-count-label").textContent = n;
+    document.getElementById("storage-size-label").textContent = `${getStorageSizeKB()} KB`;
+    document.getElementById("pwa-storage-info").textContent = `${n} titik tersimpan (${getStorageSizeKB()} KB)`;
+  }
+
+  function renderCategoryChips() {
+    const cats = ["Semua", ...getAllCategories()];
+    const wrap = document.getElementById("category-filter-chips");
+    wrap.innerHTML = cats.map(c =>
+      `<button type="button" class="chip ${state.catFilter === c ? "active" : ""}" data-cat="${escapeAttr(c)}">${escapeHtml(c)}</button>`
+    ).join("");
+
+    const expSel = document.getElementById("export-cat-filter");
+    const prev = expSel.value || "Semua";
+    expSel.innerHTML = cats.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("");
+    expSel.value = cats.includes(prev) ? prev : "Semua";
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function getFilteredPoints() {
+    const q = state.search.trim().toLowerCase();
+    return state.points.filter(p => {
+      if (state.catFilter !== "Semua" && p.category !== state.catFilter) return false;
+      if (!q) return true;
+      return (p.name || "").toLowerCase().includes(q)
+        || (p.category || "").toLowerCase().includes(q)
+        || (p.note || "").toLowerCase().includes(q);
+    });
+  }
+
+  function renderPointsList() {
+    renderCategoryChips();
+    const list = document.getElementById("points-list");
+    const pts = getFilteredPoints();
+    if (!pts.length) {
+      list.innerHTML = `<div class="glass-card empty-state">Belum ada titik yang cocok. Ketuk <b>Ambil Titik GPS</b> atau <b>+ Tambah</b> untuk mulai mencatat.</div>`;
+      return;
+    }
+    list.innerHTML = pts.map(p => {
+      const f = formatAll(p.lat, p.lon);
+      const dt = p.createdAt ? new Date(p.createdAt).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+      const gmaps = `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+      return `
+        <div class="point-item" data-id="${escapeAttr(p.id)}">
+          <div class="point-top">
+            <div style="min-width:0;">
+              <div class="point-name" style="display:flex;align-items:center;gap:6px;">${getMarkerDesign(p.markerStyle).svg(20)}<span>${escapeHtml(p.name)}</span></div>
+              <div class="point-coords">DD: ${f.dd}</div>
+              <div class="point-coords">UTM: ${f.utm}</div>
+            </div>
+            <span class="badge">${escapeHtml(p.category || "Lainnya")}</span>
+          </div>
+          ${(p.note || state.photoThumbs[p.id]) ? `<div style="display:flex;gap:8px;align-items:flex-start;">
+            ${state.photoThumbs[p.id] ? `<img class="pt-photo-thumb" src="${state.photoThumbs[p.id]}" data-photo-id="${escapeAttr(p.id)}" alt="Foto ${escapeAttr(p.name)}">` : ""}
+            ${p.note ? `<div class="point-note" style="flex:1;">${escapeHtml(p.note)}</div>` : ""}
+          </div>` : ""}
+          <div class="point-meta">
+            ${p.elevation !== null && Number.isFinite(p.elevation) ? `<span>Elev: <b>${p.elevation.toFixed(1)} m</b></span>` : ""}
+            ${p.accuracy !== null && Number.isFinite(p.accuracy) ? `<span>Akurasi: <b>±${p.accuracy.toFixed(1)} m</b></span>` : ""}
+            ${dt ? `<span>${escapeHtml(dt)}</span>` : ""}
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-sm" href="${gmaps}" target="_blank" rel="noopener">Google Maps</a>
+            <button type="button" class="btn btn-sm" data-act="load">Konversi</button>
+            <button type="button" class="btn btn-sm" data-act="copy">Salin</button>
+            <button type="button" class="btn btn-sm" data-act="edit">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger" data-act="del">Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openPointModal(mode = "new", point = null) {
+    const modal = document.getElementById("modal-point");
+    const catSel = document.getElementById("mp-cat");
+    catSel.innerHTML = getAllCategories().map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("");
+
+    if (mode === "edit" && point) {
+      state.editingId = point.id;
+      document.getElementById("modal-point-title").textContent = "Edit Titik Survei";
+      document.getElementById("mp-name").value = point.name;
+      catSel.value = point.category || "Lainnya";
+      document.getElementById("mp-elev").value = point.elevation !== null && Number.isFinite(point.elevation) ? point.elevation : "";
+      document.getElementById("mp-lat").value = point.lat.toFixed(6);
+      document.getElementById("mp-lon").value = point.lon.toFixed(6);
+      document.getElementById("mp-note").value = point.note || "";
+      state.selectedMarkerStyle = point.markerStyle || "pin";
+      renderMarkerPicker(state.selectedMarkerStyle);
+      state.tempPhotoDataUrl = state.photoThumbs[point.id] || null;
+      state.tempPhotoRemoved = false;
+      updateModalPhotoUI();
+    } else {
+      state.editingId = null;
+      document.getElementById("modal-point-title").textContent = "Simpan Titik Survei";
+      const nextNum = state.points.length + 1;
+      document.getElementById("mp-name").value = `ST-${String(nextNum).padStart(2, "0")}`;
+      catSel.value = DEFAULT_CATEGORIES[0];
+      const elevInput = document.getElementById("mp-elev");
+      elevInput.value = state.elevation !== null && Number.isFinite(state.elevation) ? state.elevation.toFixed(1) : "";
+      document.getElementById("mp-lat").value = state.lat.toFixed(6);
+      document.getElementById("mp-lon").value = state.lon.toFixed(6);
+      document.getElementById("mp-note").value = "";
+      state.selectedMarkerStyle = state.selectedMarkerStyle || "pin";
+      renderMarkerPicker(state.selectedMarkerStyle);
+      state.tempPhotoDataUrl = null;
+      state.tempPhotoRemoved = false;
+      updateModalPhotoUI();
+      if (elevInput.value === ""  && navigator.onLine) {
+        elevInput.placeholder = "Ambil DEM...";
+        const reqLat = state.lat, reqLon = state.lon;
+        fetchElevationDEM(reqLat, reqLon).then((val) => {
+          elevInput.placeholder = "Auto DEM";
+          if (val !== null && elevInput.value === "" && Math.abs(parseNumeric(document.getElementById("mp-lat").value) - reqLat) < 0.0005) {
+            elevInput.value = val.toFixed(1);
+          }
+        });
+      }
+    }
+    modal.classList.add("open");
+  }
+
+  function closePointModal() {
+    document.getElementById("modal-point").classList.remove("open");
+  }
+
+  function submitPointModal() {
+    const name = document.getElementById("mp-name").value.trim() || `ST-${state.points.length + 1}`;
+    const category = document.getElementById("mp-cat").value || "Lainnya";
+    const lat = parseNumeric(document.getElementById("mp-lat").value);
+    const lon = parseNumeric(document.getElementById("mp-lon").value);
+    const elevRaw = document.getElementById("mp-elev").value.trim();
+    const elevation = elevRaw === "" ? null : parseNumeric(elevRaw);
+    const note = document.getElementById("mp-note").value.trim();
+
+    if (!isValidLatLon(lat, lon)) {
+      toast("Latitude/Longitude tidak valid.", "err");
+      return;
+    }
+
+    if (state.editingId) {
+      const idx = state.points.findIndex(p => p.id === state.editingId);
+      if (idx >= 0) {
+        state.points[idx] = { ...state.points[idx], name, category, lat, lon, elevation: Number.isFinite(elevation) ? elevation : null, note, markerStyle: state.selectedMarkerStyle };
+      }
+      toast("Perubahan titik disimpan.", "ok");
+    } else {
+      state.points.unshift({
+        id: uid(),
+        name,
+        category,
+        lat,
+        lon,
+        elevation: Number.isFinite(elevation) ? elevation : null,
+        accuracy: state.accuracy,
+        note,
+        markerStyle: state.selectedMarkerStyle,
+        createdAt: new Date().toISOString()
+      });
+      toast(`Titik "${name}" tersimpan.`, "ok");
+    }
+    const savedPointId = state.editingId || state.points[0].id;
+    if (state.tempPhotoDataUrl) {
+      savePhotoToDB(savedPointId, state.tempPhotoDataUrl).then(() => renderPointsList());
+    } else if (state.tempPhotoRemoved && state.editingId) {
+      deletePhotoFromDB(savedPointId).then(() => renderPointsList());
+    }
+    savePoints();
+    closePointModal();
+    renderPointsList();
+    syncMeasureSelectors();
+    renderExportPreview();
+    if (map) renderMapData();
+  }
+
+  function askConfirm(title, message, onOk) {
+    document.getElementById("mc-title").textContent = title;
+    document.getElementById("mc-message").textContent = message;
+    confirmCallback = onOk;
+    document.getElementById("modal-confirm").classList.add("open");
+  }
+
+  // ==============================
+  // BATCH IMPORT
+  // ==============================
+  function parseBatchText(text) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const results = [];
+    let invalidCount = 0;
+
+    lines.forEach((line, idx) => {
+      // Split by tab, semicolon, or comma (preserve DMS commas if needed)
+      const cols = line.split(/\t|;|,/).map(c => c.trim());
+      // Skip header line
+      if (idx === 0 && /lat|lon|lintang|bujur|east|north|nama|kode/i.test(line) && !/\d/.test(line.slice(0, 12))) {
+        return;
+      }
+
+      let name = `PT-${String(results.length + 1).padStart(2, "0")}`;
+      let lat = NaN, lon = NaN, category = "Observasi", note = "", elevation = null;
+
+      // Try direct coordinate line first
+      const direct = parseCoordinateLine(line);
+      if (direct) {
+        lat = direct.lat; lon = direct.lon;
+      } else if (cols.length >= 3) {
+        // Common format: Nama, Lat, Lon, [Kategori], [Catatan]
+        const tryDD = parseCoordinateLine(`${cols[1]}, ${cols[2]}`);
+        const tryDD0 = parseCoordinateLine(`${cols[0]}, ${cols[1]}`);
+        if (tryDD) {
+          name = cols[0] || name;
+          lat = tryDD.lat; lon = tryDD.lon;
+          if (cols[3]) category = cols[3];
+          if (cols[4]) note = cols.slice(4).join(", ");
+        } else if (tryDD0) {
+          lat = tryDD0.lat; lon = tryDD0.lon;
+          if (cols[2]) name = cols[2];
+          if (cols[3]) category = cols[3];
+        } else {
+          // Try Nama, Zona, Easting, Northing
+          const tryUTM = cols.length >= 4 ? parseCoordinateLine(`${cols[1]} ${cols[2]} ${cols[3]}`) : null;
+          if (tryUTM) {
+            name = cols[0] || name;
+            lat = tryUTM.lat; lon = tryUTM.lon;
+            if (cols[4]) category = cols[4];
+            if (cols[5]) note = cols.slice(5).join(", ");
+          }
+        }
+      } else if (cols.length === 2) {
+        const tryTwo = parseCoordinateLine(`${cols[0]}, ${cols[1]}`);
+        if (tryTwo) { lat = tryTwo.lat; lon = tryTwo.lon; }
+      }
+
+      if (isValidLatLon(lat, lon)) {
+        results.push({ name, lat, lon, category, note, elevation, ...formatAll(lat, lon) });
+      } else {
+        invalidCount++;
+      }
+    });
+
+    return { results, invalidCount };
+  }
+
+  function parseBatchSheetRows(rows) {
+    if (!rows.length) return { results: [], invalidCount: 0 };
+    const headers = Object.keys(rows[0]);
+    const findCol = (re) => headers.find(h => re.test(h));
+    const nameCol = findCol(/^(nama|name|kode|code|id|titik|label|station|st)/i);
+    const latCol = findCol(/^(lat|latitude|lintang|y$)/i);
+    const lonCol = findCol(/^(lon|lng|long|longitude|bujur|x$)/i);
+    const eastCol = findCol(/^(east|easting|utm.?x)/i);
+    const northCol = findCol(/^(north|northing|utm.?y)/i);
+    const zoneCol = findCol(/^(zone|zona)/i);
+    const catCol = findCol(/^(kat|kategori|category|jenis|type)/i);
+    const noteCol = findCol(/^(cat|catatan|note|notes|ket|keterangan|desc)/i);
+    const elevCol = findCol(/^(elev|elevasi|elevation|alt|tinggi|z$)/i);
+
+    const results = [];
+    let invalidCount = 0;
+
+    rows.forEach((r, i) => {
+      let lat = NaN, lon = NaN;
+      if (latCol && lonCol) {
+        const parsed = parseCoordinateLine(`${r[latCol]}, ${r[lonCol]}`);
+        if (parsed) { lat = parsed.lat; lon = parsed.lon; }
+        else { lat = parseNumeric(r[latCol]); lon = parseNumeric(r[lonCol]); }
+      } else if (eastCol && northCol && zoneCol) {
+        const zStr = String(r[zoneCol] || "").trim().toUpperCase();
+        const m = zStr.match(/^(\d{1,2})\s*([NS])?$/);
+        if (m) {
+          const ll = utmToLatLon(parseNumeric(r[eastCol]), parseNumeric(r[northCol]), parseInt(m[1], 10), m[2] || "S");
+          if (ll) { lat = ll.lat; lon = ll.lon; }
+        }
+      } else {
+        const combined = Object.values(r).join(", ");
+        const parsed = parseBatchText(combined);
+        if (parsed.results.length) { results.push(parsed.results[0]); return; }
+      }
+
+      if (isValidLatLon(lat, lon)) {
+        const name = (nameCol && r[nameCol]) ? String(r[nameCol]).trim() : `IMP-${String(i + 1).padStart(2, "0")}`;
+        const category = (catCol && r[catCol]) ? String(r[catCol]).trim() : "Observasi";
+        const note = (noteCol && r[noteCol]) ? String(r[noteCol]).trim() : "";
+        const elevVal = elevCol ? parseNumeric(r[elevCol]) : NaN;
+        results.push({ name, lat, lon, category, note, elevation: Number.isFinite(elevVal) ? elevVal : null, ...formatAll(lat, lon) });
+      } else {
+        invalidCount++;
+      }
+    });
+
+    return { results, invalidCount };
+  }
+
+  function renderBatchResults(results, invalidCount) {
+    state.batchRows = results;
+    const card = document.getElementById("batch-result-card");
+    if (!results.length) {
+      card.style.display = "none";
+      toast("Tidak ada koordinat valid ditemukan.", "err");
+      return;
+    }
+    card.style.display = "block";
+    document.getElementById("batch-count").textContent = results.length;
+    const errBadge = document.getElementById("batch-err-badge");
+    if (invalidCount > 0) {
+      errBadge.className = "badge warn";
+      errBadge.textContent = `${invalidCount} baris dilewati`;
+    } else {
+      errBadge.className = "badge ok";
+      errBadge.textContent = "Semua valid";
+    }
+    document.getElementById("batch-tbody").innerHTML = results.map(r => `
+      <tr>
+        <td><b>${escapeHtml(r.name)}</b></td>
+        <td class="mono">${escapeHtml(r.dd)}</td>
+        <td class="mono">${escapeHtml(r.dms)}</td>
+        <td class="mono">${escapeHtml(r.dm)}</td>
+        <td class="mono">${escapeHtml(r.utm)}</td>
+        <td>${escapeHtml(r.category)}</td>
+      </tr>
+    `).join("");
+    toast(`${results.length} koordinat berhasil dikonversi.`, "ok");
+  }
+
+  function handleBatchFile(file) {
+    if (!file) return;
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (ext === "csv" || ext === "tsv" || ext === "txt") {
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("batch-paste").value = String(reader.result || "").trim();
+        const { results, invalidCount } = parseBatchText(String(reader.result || ""));
+        renderBatchResults(results, invalidCount);
+      };
+      reader.readAsText(file);
+    } else if ((ext === "xlsx" || ext === "xls") && window.XLSX) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+          const { results, invalidCount } = parseBatchSheetRows(json);
+          renderBatchResults(results, invalidCount);
+        } catch (err) {
+          toast("Gagal membaca file Excel.", "err");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      toast("Format belum didukung atau library Excel sedang offline. Gunakan CSV/teks.", "err");
+    }
+  }
+
+  // ==============================
+  // INDEXEDDB v2: GEOPDF WORKSPACES & POINT PHOTOS
+  // ==============================
+  const GEOPDF_DB = "titikku_geopdf_db";
+  const GEOPDF_STORE = "maps";
+  const GEOPDF_KEY = "active_geopdf";
+  const WS_STORE = "workspaces";
+  const PHOTO_STORE = "photos";
+
+  function openGeoPdfDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+      const req = indexedDB.open(GEOPDF_DB, 2);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(GEOPDF_STORE)) db.createObjectStore(GEOPDF_STORE);
+        if (!db.objectStoreNames.contains(WS_STORE)) db.createObjectStore(WS_STORE, { keyPath: "id" });
+        if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveGeoPdfToDB(data) {
+    if (!data) return false;
+    if (!data.id) data.id = "ws-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    try {
+      const db = await openGeoPdfDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([WS_STORE, GEOPDF_STORE], "readwrite");
+        tx.objectStore(WS_STORE).put(data);
+        tx.objectStore(GEOPDF_STORE).put(data.id, "active_ws_id");
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function setActiveWorkspaceIdInDB(id) {
+    try {
+      const db = await openGeoPdfDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(GEOPDF_STORE, "readwrite");
+        tx.objectStore(GEOPDF_STORE).put(id, "active_ws_id");
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (e) {}
+  }
+
+  async function listWorkspacesFromDB() {
+    try {
+      const db = await openGeoPdfDB();
+      const all = await new Promise((resolve) => {
+        const tx = db.transaction(WS_STORE, "readonly");
+        const req = tx.objectStore(WS_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      });
+      // Migrate legacy single active_geopdf seamlessly if workspaces empty
+      if (all.length === 0) {
+        const legacy = await new Promise((resolve) => {
+          const tx = db.transaction(GEOPDF_STORE, "readonly");
+          const req = tx.objectStore(GEOPDF_STORE).get(GEOPDF_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (legacy && legacy.dataUrl) {
+          legacy.id = "ws-migrated-" + Date.now().toString(36);
+          await saveGeoPdfToDB(legacy);
+          return [legacy];
+        }
+      }
+      all.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      return all;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function loadActiveWorkspaceIdFromDB() {
+    try {
+      const db = await openGeoPdfDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(GEOPDF_STORE, "readonly");
+        const req = tx.objectStore(GEOPDF_STORE).get("active_ws_id");
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function deleteWorkspaceFromDB(id) {
+    try {
+      const db = await openGeoPdfDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(WS_STORE, "readwrite");
+        tx.objectStore(WS_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (e) {}
+  }
+
+  async function savePhotoToDB(pointId, dataUrl) {
+    try {
+      const db = await openGeoPdfDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, "readwrite");
+        tx.objectStore(PHOTO_STORE).put(dataUrl, pointId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+      state.photoThumbs[pointId] = dataUrl;
+    } catch (e) {}
+  }
+
+  async function deletePhotoFromDB(pointId) {
+    try {
+      const db = await openGeoPdfDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(PHOTO_STORE, "readwrite");
+        tx.objectStore(PHOTO_STORE).delete(pointId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+      delete state.photoThumbs[pointId];
+    } catch (e) {}
+  }
+
+  async function loadAllPhotosFromDB() {
+    try {
+      const db = await openGeoPdfDB();
+      return await new Promise((resolve) => {
+        const mapObj = {};
+        const tx = db.transaction(PHOTO_STORE, "readonly");
+        const req = tx.objectStore(PHOTO_STORE).openCursor();
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            mapObj[cursor.key] = cursor.value;
+            cursor.continue();
+          } else {
+            resolve(mapObj);
+          }
+        };
+        req.onerror = () => resolve({});
+      });
+    } catch (e) {
+      return {};
+    }
+  }
+
+  // Burn crisp PointMap coordinate watermark onto uploaded/captured photo
+  function createWatermarkedPhoto(file, meta) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("read failed"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("img failed"));
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const cw = Math.round(img.width * scale);
+          const ch = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, cw, ch);
+
+          // Responsive typography sizes
+          const fs = Math.max(15, Math.round(cw * 0.025));
+          const pad = Math.round(fs * 0.9);
+          const lineH = Math.round(fs * 1.38);
+
+          const f = formatAll(meta.lat, meta.lon);
+          const nowStr = new Date().toLocaleString("id-ID", {
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit"
+          }) + " WIB";
+
+          const lines = [
+            `${meta.name || "Titik"}  •  ${meta.category || "Survei"}`,
+            `DD  : ${f.dd}`,
+            `UTM : ${f.utm}`,
+            `Elev: ${Number.isFinite(meta.elevation) ? meta.elevation.toFixed(1) + " m dpl" : "—"}   |   ${nowStr}`
+          ];
+          const bandH = pad * 2 + lineH * lines.length;
+
+          // Frosted dark gradient bottom band
+          const grad = ctx.createLinearGradient(0, ch - bandH - 28, 0, ch);
+          grad.addColorStop(0, "rgba(15, 23, 42, 0)");
+          grad.addColorStop(0.24, "rgba(15, 23, 42, 0.72)");
+          grad.addColorStop(1, "rgba(15, 23, 42, 0.88)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, ch - bandH - 28, cw, bandH + 28);
+
+          // Accent bar left
+          ctx.fillStyle = "#ea580c";
+          ctx.fillRect(pad, ch - bandH + pad * 0.5, 4, bandH - pad * 1.3);
+
+          const tx = pad + 14;
+          lines.forEach((line, idx) => {
+            const ty = ch - bandH + pad + (idx + 0.72) * lineH;
+            ctx.font = idx === 0 ? `bold ${Math.round(fs * 1.08)}px sans-serif` : `${fs}px monospace`;
+            ctx.fillStyle = idx === 0 ? "#ffffff" : "#e2e8f0";
+            ctx.fillText(line, tx, ty);
+          });
+
+          // Right-aligned PointMap brand watermark
+          ctx.font = `bold ${Math.round(fs * 1.05)}px sans-serif`;
+          const wMap = ctx.measureText("Map").width;
+          const wPt = ctx.measureText("Point").width;
+          const bx = cw - pad - wMap - wPt;
+          const by = ch - bandH + pad + 0.72 * lineH;
+          ctx.fillStyle = "#ea580c";
+          ctx.fillText("Point", bx, by);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText("Map", bx + wPt, by);
+
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function openPhotoLightbox(title, dataUrl, fileName) {
+    document.getElementById("mphoto-title").textContent = title || "Foto Titik";
+    document.getElementById("mphoto-img").src = dataUrl;
+    const dlBtn = document.getElementById("mphoto-dl-btn");
+    dlBtn.onclick = () => downloadDataUrl(dataUrl, fileName || "PointMap_foto.jpg");
+    document.getElementById("modal-photo").classList.add("open");
+  }
+
+  function renderWorkspaceList() {
+    const wrap = document.getElementById("geopdf-ws-wrap");
+    const list = document.getElementById("geopdf-ws-list");
+    const cnt = document.getElementById("geopdf-ws-count");
+    if (!wrap || !list) return;
+    if (!state.geopdfWorkspaces.length) {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "block";
+    cnt.textContent = state.geopdfWorkspaces.length;
+    const activeId = state.geopdf ? state.geopdf.id : null;
+    list.innerHTML = state.geopdfWorkspaces.map(ws => {
+      const isAct = ws.id === activeId;
+      return `
+        <div class="ws-item ${isAct ? "active" : ""}" data-ws-id="${escapeAttr(ws.id)}">
+          <div class="ws-info">
+            <div class="ws-name">${escapeHtml(ws.name)}</div>
+            <div class="ws-sub">${escapeHtml(ws.sizeKB || "0")} KB · ${escapeHtml(ws.bounds ? (ws.source || "GeoPDF") : "Perlu batas SW/NE")}</div>
+          </div>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            ${isAct
+              ? `<span class="badge ok" style="font-size:10px;">Aktif</span>`
+              : `<button type="button" class="btn btn-sm" data-ws-act="open" style="padding:5px 9px;font-size:11px;">Buka</button>`
+            }
+            <button type="button" class="btn btn-sm btn-danger" data-ws-act="del" style="padding:5px 8px;font-size:11px;" title="Hapus Workspace">✕</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function extractNumberArrayAfterKey(text, key) {
+    const idx = text.indexOf(key);
+    if (idx < 0) return null;
+    const openIdx = text.indexOf("[", idx);
+    if (openIdx < 0 || openIdx - idx > 120) return null;
+    const closeIdx = text.indexOf("]", openIdx);
+    if (closeIdx < 0) return null;
+    const inner = text.slice(openIdx + 1, closeIdx);
+    const nums = inner.match(/[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+    return nums ? nums.map(Number).filter(Number.isFinite) : null;
+  }
+
+  function extractGeoPdfMetadata(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    let raw = "";
+    const chunk = 65536;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      const sub = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+      raw += String.fromCharCode.apply(null, sub);
+    }
+
+    // 1. ISO 32000-1 Geospatial PDF (/GPTS + optional /LPTS + /BBox + /MediaBox)
+    const gpts = extractNumberArrayAfterKey(raw, "/GPTS");
+    const lpts = extractNumberArrayAfterKey(raw, "/LPTS");
+    const vpIdx = raw.indexOf("/VP");
+    const vpSlice = vpIdx >= 0 ? raw.slice(vpIdx, vpIdx + 4000) : raw;
+    const bbox = extractNumberArrayAfterKey(vpSlice, "/BBox") || extractNumberArrayAfterKey(raw, "/BBox");
+    const mediaBox = extractNumberArrayAfterKey(raw, "/MediaBox") || extractNumberArrayAfterKey(raw, "/CropBox");
+
+    if (gpts && gpts.length >= 6) {
+      const lats = [], lons = [];
+      for (let i = 0; i + 1 < gpts.length; i += 2) {
+        const a = gpts[i], b = gpts[i + 1];
+        if (Math.abs(a) <= 90 && Math.abs(b) <= 180) {
+          lats.push(a); lons.push(b);
+        }
+      }
+      if (lats.length >= 3) {
+        let gMinLat = Math.min(...lats), gMaxLat = Math.max(...lats);
+        let gMinLon = Math.min(...lons), gMaxLon = Math.max(...lons);
+
+        // Expand from viewport BBox to full page MediaBox if available
+        if (bbox && bbox.length >= 4 && mediaBox && mediaBox.length >= 4) {
+          const bMinX = Math.min(bbox[0], bbox[2]), bMaxX = Math.max(bbox[0], bbox[2]);
+          const bMinY = Math.min(bbox[1], bbox[3]), bMaxY = Math.max(bbox[1], bbox[3]);
+          const mMinX = Math.min(mediaBox[0], mediaBox[2]), mMaxX = Math.max(mediaBox[0], mediaBox[2]);
+          const mMinY = Math.min(mediaBox[1], mediaBox[3]), mMaxY = Math.max(mediaBox[1], mediaBox[3]);
+          const bw = bMaxX - bMinX, bh = bMaxY - bMinY;
+          if (bw > 0 && bh > 0 && (lpts === null || lpts.length >= 6)) {
+            let lMinX = 0, lMaxX = 1, lMinY = 0, lMaxY = 1;
+            if (lpts && lpts.length >= 6) {
+              const lxs = [], lys = [];
+              for (let i = 0; i + 1 < lpts.length; i += 2) { lxs.push(lpts[i]); lys.push(lpts[i + 1]); }
+              lMinX = Math.min(...lxs); lMaxX = Math.max(...lxs);
+              lMinY = Math.min(...lys); lMaxY = Math.max(...lys);
+            }
+            const lSpanX = lMaxX - lMinX || 1;
+            const lSpanY = lMaxY - lMinY || 1;
+            const dLonPerPt = (gMaxLon - gMinLon) / (bw * lSpanX);
+            const dLatPerPt = (gMaxLat - gMinLat) / (bh * lSpanY);
+            const vpGeoMinLon = gMinLon - lMinX * bw * dLonPerPt;
+            const vpGeoMinLat = gMinLat - lMinY * bh * dLatPerPt;
+            gMinLon = vpGeoMinLon + (mMinX - bMinX) * dLonPerPt;
+            gMaxLon = vpGeoMinLon + (mMaxX - bMinX) * dLonPerPt;
+            gMinLat = vpGeoMinLat + (mMinY - bMinY) * dLatPerPt;
+            gMaxLat = vpGeoMinLat + (mMaxY - bMinY) * dLatPerPt;
+          }
+        }
+        if (isValidLatLon(gMinLat, gMinLon) && isValidLatLon(gMaxLat, gMaxLon) && gMaxLat > gMinLat && gMaxLon > gMinLon) {
+          return { south: gMinLat, west: gMinLon, north: gMaxLat, east: gMaxLon, source: "ISO 32000-1 (/GPTS)" };
+        }
+      }
+    }
+
+    // 2. OGC GeoPDF fallback (/Neatline with WGS84 coords)
+    const neat = extractNumberArrayAfterKey(raw, "/Neatline");
+    if (neat && neat.length >= 6) {
+      const lats = [], lons = [];
+      for (let i = 0; i + 1 < neat.length; i += 2) {
+        const x = neat[i], y = neat[i + 1];
+        if (Math.abs(y) <= 90 && Math.abs(x) <= 180) { lons.push(x); lats.push(y); }
+      }
+      if (lats.length >= 3) {
+        const sLat = Math.min(...lats), nLat = Math.max(...lats);
+        const wLon = Math.min(...lons), eLon = Math.max(...lons);
+        if (nLat > sLat && eLon > wLon) {
+          return { south: sLat, west: wLon, north: nLat, east: eLon, source: "OGC GeoPDF (/Neatline)" };
+        }
+      }
+    }
+    return null;
+  }
+
+  async function renderGeoPdfFile(file) {
+    if (!file) return;
+    if (typeof window.pdfjsLib === "undefined") {
+      toast("Library PDF.js belum termuat (butuh koneksi saat memuat pertama kali).", "err");
+      return;
+    }
+    const dropTitle = document.getElementById("geopdf-drop-title");
+    dropTitle.textContent = "Memproses GeoPDF...";
+    try {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const buf = await file.arrayBuffer();
+      const bounds = extractGeoPdfMetadata(buf);
+
+      const pdf = await window.pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+      const page = await pdf.getPage(1);
+      const baseVp = page.getViewport({ scale: 1 });
+      const maxDim = 2048;
+      const scale = Math.min(maxDim / Math.max(baseVp.width, baseVp.height), 2.5);
+      const vp = page.getViewport({ scale });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+
+      const newWs = {
+        id: "ws-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+        name: file.name,
+        sizeKB: (file.size / 1024).toFixed(0),
+        dataUrl,
+        width: canvas.width,
+        height: canvas.height,
+        bounds: bounds || null,
+        source: bounds ? bounds.source : "Menunggu batas manual",
+        addedAt: Date.now()
+      };
+      state.geopdfWorkspaces.unshift(newWs);
+      state.geopdf = newWs;
+      state.geopdfVisible = true;
+      await saveGeoPdfToDB(newWs);
+      renderWorkspaceList();
+      updateGeoPdfUI();
+      applyGeoPdfOverlay(Boolean(bounds));
+
+      if (bounds) {
+        toast(`GeoPDF "${file.name}" dimuat (${bounds.source})!`, "ok");
+      } else {
+        toast("PDF berhasil dirender. Masukkan batas sudut SW/NE manual.", "info");
+      }
+    } catch (err) {
+      toast("Gagal membaca file PDF. Pastikan file tidak terkunci sandi.", "err");
+    } finally {
+      dropTitle.textContent = "+ Tambah Workspace GeoPDF (.pdf)";
+    }
+  }
+
+  function updateGeoPdfUI() {
+    const badge = document.getElementById("geopdf-status-badge");
+    const panel = document.getElementById("geopdf-active-panel");
+    const manual = document.getElementById("geopdf-manual-bounds");
+    const fabDot = document.getElementById("geopdf-fab-dot");
+    if (fabDot) fabDot.classList.toggle("show", Boolean(state.geopdf && state.geopdf.bounds && state.geopdfVisible));
+    if (!state.geopdf) {
+      badge.className = "badge neutral";
+      badge.textContent = "Belum Ada";
+      panel.style.display = "none";
+      manual.style.display = "none";
+      return;
+    }
+    document.getElementById("geopdf-file-name").textContent = state.geopdf.name;
+    document.getElementById("geopdf-file-size").textContent = `${state.geopdf.sizeKB} KB`;
+    document.getElementById("btn-geopdf-toggle").textContent = state.geopdfVisible ? "Sembunyikan" : "Tampilkan";
+    document.getElementById("geopdf-opacity").value = Math.round(state.geopdfOpacity * 100);
+    document.getElementById("geopdf-opacity-val").textContent = `${Math.round(state.geopdfOpacity * 100)}%`;
+    panel.style.display = "flex";
+
+    if (state.geopdf.bounds) {
+      const b = state.geopdf.bounds;
+      badge.className = "badge ok";
+      badge.textContent = "Aktif · GeoPDF";
+      document.getElementById("geopdf-bounds-info").textContent =
+        `${state.geopdf.source} | SW: ${b.south.toFixed(5)}, ${b.west.toFixed(5)} · NE: ${b.north.toFixed(5)}, ${b.east.toFixed(5)}`;
+      manual.style.display = "none";
+    } else {
+      badge.className = "badge warn";
+      badge.textContent = "Perlu Batas SW/NE";
+      document.getElementById("geopdf-bounds-info").textContent = "Koordinat batas belum terdeteksi otomatis.";
+      manual.style.display = "block";
+    }
+  }
+
+  function applyGeoPdfOverlay(fitToPdf = false) {
+    if (map && window.L) {
+      if (geopdfOverlay) { map.removeLayer(geopdfOverlay); geopdfOverlay = null; }
+      if (state.geopdf && state.geopdf.bounds && state.geopdfVisible) {
+        const b = state.geopdf.bounds;
+        const leafletBounds = [[b.south, b.west], [b.north, b.east]];
+        geopdfOverlay = L.imageOverlay(state.geopdf.dataUrl, leafletBounds, {
+          opacity: state.geopdfOpacity,
+          interactive: false
+        }).addTo(map);
+        if (fitToPdf) {
+          map.invalidateSize(true);
+          map.fitBounds(leafletBounds, { padding: [24, 24], animate: true, maxZoom: 19 });
+          setTimeout(() => {
+            if (map) {
+              map.invalidateSize(true);
+              map.fitBounds(leafletBounds, { padding: [24, 24], animate: false, maxZoom: 19 });
+            }
+          }, 160);
+        }
+      }
+    }
+    if (!navigator.onLine || typeof window.L === "undefined") {
+      drawOfflinePlot();
+    }
+  }
+
+  // ==============================
+  // MINI MAP (ARCGIS KEYLESS + OFFLINE FALLBACK)
+  // ==============================
+  const BASEMAPS = {
+    satelit: {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      attr: "Tiles © Esri"
+    },
+    jalan: {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      attr: "Tiles © Esri"
+    },
+    topo: {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+      attr: "Tiles © Esri"
+    }
+  };
+
+  function initMapIfNeeded(skipFit = false) {
+    const mapDiv = document.getElementById("mini-map");
+    const offBox = document.getElementById("offline-map-box");
+
+    if (!navigator.onLine || typeof window.L === "undefined") {
+      mapDiv.style.display = "none";
+      offBox.style.display = "flex";
+      drawOfflinePlot();
+      return;
+    }
+    mapDiv.style.display = "block";
+    offBox.style.display = "none";
+
+    if (!map) {
+      map = L.map("mini-map", { zoomControl: true }).setView([state.lat, state.lon], 14);
+      markerLayer = L.layerGroup().addTo(map);
+      overlayLayer = L.layerGroup().addTo(map);
+      setBasemap(state.basemap);
+      map.on("move", () => {
+        const c = map.getCenter();
+        updateMapHudCoord(c.lat, c.lng);
+      });
+      map.on("moveend", () => {
+        const c = map.getCenter();
+        scheduleHudElevation(c.lat, c.lng);
+      });
+    }
+    setTimeout(() => {
+      if (map) {
+        map.invalidateSize(true);
+        renderMapData(skipFit);
+      }
+    }, 80);
+    setTimeout(() => {
+      if (map) map.invalidateSize(true);
+    }, 300);
+  }
+
+  function setBasemap(name) {
+    state.basemap = name;
+    if (!map) return;
+    if (tileLayer) map.removeLayer(tileLayer);
+    const bm = BASEMAPS[name] || BASEMAPS.satelit;
+    tileLayer = L.tileLayer(bm.url, { attribution: bm.attr, maxZoom: 19 }).addTo(map);
+  }
+
+  function updateActiveMarkerOnMap() {
+    if (!map || !window.L) return;
+    if (activeMarker) map.removeLayer(activeMarker);
+    activeMarker = L.circleMarker([state.lat, state.lon], {
+      radius: 8, color: "#fff", weight: 2.5, fillColor: "#0f766e", fillOpacity: 1
+    }).addTo(map).bindPopup(`<b>Titik Aktif</b><br>${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`);
+  }
+
+  function renderMapData(skipFit = false) {
+    if (!map || !window.L) {
+      drawOfflinePlot();
+      return;
+    }
+    markerLayer.clearLayers();
+    const bounds = [];
+    state.points.forEach(p => {
+      bounds.push([p.lat, p.lon]);
+      const gmaps = `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+      const md = getMarkerDesign(p.markerStyle);
+      const pmIcon = L.divIcon({
+        className: "custom-pm-icon",
+        html: md.svg(30, md.color),
+        iconSize: [30, 30],
+        iconAnchor: [15, p.markerStyle === "pin" || p.markerStyle === "flag" ? 27 : 15],
+        popupAnchor: [0, -16]
+      });
+      L.marker([p.lat, p.lon], { icon: pmIcon }).addTo(markerLayer).bindPopup(
+        `<b>${escapeHtml(p.name)}</b><br><span style="font-size:11px;color:#475569;">${escapeHtml(p.category || "")}</span><br><code>${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</code><br><a href="${gmaps}" target="_blank" rel="noopener">Buka Google Maps</a>`
+      );
+    });
+    updateActiveMarkerOnMap();
+    applyGeoPdfOverlay(false);
+    drawOverlaysOnMap();
+    if (skipFit) return;
+
+    if (bounds.length > 0) {
+      bounds.push([state.lat, state.lon]);
+      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+    } else if (state.geopdf && state.geopdf.bounds && state.geopdfVisible) {
+      const b = state.geopdf.bounds;
+      map.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [24, 24], maxZoom: 19 });
+    } else {
+      map.setView([state.lat, state.lon], 15);
+    }
+  }
+
+  function drawOverlaysOnMap() {
+    if (!overlayLayer || !window.L) return;
+    overlayLayer.clearLayers();
+
+    // Distance line A -> B
+    const pA = state.points.find(p => p.id === document.getElementById("dist-pt-a").value);
+    const pB = state.points.find(p => p.id === document.getElementById("dist-pt-b").value);
+    if (pA && pB && pA.id !== pB.id) {
+      L.polyline([[pA.lat, pA.lon], [pB.lat, pB.lon]], {
+        color: "#0f766e", weight: 3, dashArray: "6 6"
+      }).addTo(overlayLayer);
+    }
+
+    // Area polygon
+    const areaPts = state.areaSelectedIds
+      .map(id => state.points.find(p => p.id === id))
+      .filter(Boolean);
+    if (areaPts.length >= 3) {
+      L.polygon(areaPts.map(p => [p.lat, p.lon]), {
+        color: "#0d9488", weight: 2.5, fillColor: "#14b8a6", fillOpacity: 0.24
+      }).addTo(overlayLayer);
+    }
+  }
+
+  function drawOfflinePlot() {
+    const canvas = document.getElementById("offline-plot-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const pts = state.points.length ? state.points : [{ name: "Aktif", lat: state.lat, lon: state.lon }];
+    if (state.geopdf && state.geopdf.bounds && state.geopdfVisible) {
+      const b = state.geopdf.bounds;
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = state.geopdfOpacity;
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.globalAlpha = 1;
+        if (liveGpsPos) {
+          const gx = ((liveGpsPos.lon - b.west) / (b.east - b.west)) * w;
+          const gy = ((b.north - liveGpsPos.lat) / (b.north - b.south)) * h;
+          ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+          ctx.beginPath(); ctx.arc(gx, gy, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f766e";
+          ctx.beginPath(); ctx.arc(gx, gy, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+        }
+        pts.forEach(p => {
+          const x = ((p.lon - b.west) / (b.east - b.west)) * w;
+          const y = ((b.north - p.lat) / (b.north - b.south)) * h;
+          ctx.fillStyle = "#0f766e";
+          ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px sans-serif";
+          ctx.fillText(p.name, x + 8, y + 4);
+        });
+      };
+      img.src = state.geopdf.dataUrl;
+      return;
+    }
+    const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+    const pad = 42;
+    const spanX = (maxLon - minLon) || 0.01;
+    const spanY = (maxLat - minLat) || 0.01;
+
+    // Grid
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath(); ctx.moveTo((w / 6) * i, 0); ctx.lineTo((w / 6) * i, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, (h / 6) * i); ctx.lineTo(w, (h / 6) * i); ctx.stroke();
+    }
+
+    const toXY = (lat, lon) => ({
+      x: pad + ((lon - minLon) / spanX) * (w - pad * 2),
+      y: h - pad - ((lat - minLat) / spanY) * (h - pad * 2)
+    });
+
+    // Polygon
+    const areaPts = state.areaSelectedIds.map(id => state.points.find(p => p.id === id)).filter(Boolean);
+    if (areaPts.length >= 3) {
+      ctx.fillStyle = "rgba(217, 119, 6, 0.18)";
+      ctx.strokeStyle = "#0d9488";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      areaPts.forEach((p, idx) => {
+        const xy = toXY(p.lat, p.lon);
+        idx === 0 ? ctx.moveTo(xy.x, xy.y) : ctx.lineTo(xy.x, xy.y);
+      });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // Points
+    pts.forEach(p => {
+      const xy = toXY(p.lat, p.lon);
+      ctx.fillStyle = "#0f766e";
+      ctx.beginPath(); ctx.arc(xy.x, xy.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(p.name, xy.x + 9, xy.y + 4);
+    });
+  }
+
+  // ==============================
+  // MEASUREMENTS (DISTANCE, AZIMUTH, AREA)
+  // ==============================
+  function syncMeasureSelectors() {
+    const selA = document.getElementById("dist-pt-a");
+    const selB = document.getElementById("dist-pt-b");
+    const prevA = selA.value, prevB = selB.value;
+
+    const opts = state.points.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}</option>`).join("");
+    selA.innerHTML = opts || `<option value="">(Kosong)</option>`;
+    selB.innerHTML = opts || `<option value="">(Kosong)</option>`;
+
+    if (state.points.length >= 1) {
+      selA.value = state.points.some(p => p.id === prevA) ? prevA : state.points[0].id;
+    }
+    if (state.points.length >= 2) {
+      selB.value = state.points.some(p => p.id === prevB) ? prevB : state.points[1].id;
+    } else if (state.points.length === 1) {
+      selB.value = state.points[0].id;
+    }
+
+    // Keep valid selected area IDs
+    const validIds = new Set(state.points.map(p => p.id));
+    state.areaSelectedIds = state.areaSelectedIds.filter(id => validIds.has(id));
+    if (state.areaSelectedIds.length === 0 && state.points.length >= 3) {
+      state.areaSelectedIds = state.points.slice(0, 3).map(p => p.id);
+    }
+
+    renderAreaChips();
+    updateDistanceAzimuth();
+    updateAreaCalc();
+  }
+
+  function renderAreaChips() {
+    const wrap = document.getElementById("area-chips");
+    if (!state.points.length) {
+      wrap.innerHTML = `<span class="card-meta">Simpan minimal 3 titik untuk menghitung luas area.</span>`;
+      return;
+    }
+    wrap.innerHTML = state.points.map(p => {
+      const idx = state.areaSelectedIds.indexOf(p.id);
+      const active = idx >= 0;
+      return `<button type="button" class="chip ${active ? "active" : ""}" data-area-id="${escapeAttr(p.id)}">${active ? (idx + 1) + ". " : ""}${escapeHtml(p.name)}</button>`;
+    }).join("");
+  }
+
+  function updateDistanceAzimuth() {
+    const pA = state.points.find(p => p.id === document.getElementById("dist-pt-a").value);
+    const pB = state.points.find(p => p.id === document.getElementById("dist-pt-b").value);
+    if (!pA || !pB) {
+      document.getElementById("meas-dist").textContent = "—";
+      document.getElementById("meas-az").textContent = "—";
+      document.getElementById("meas-baz").textContent = "—";
+      return;
+    }
+    const r = geodesicDistanceAzimuth(pA.lat, pA.lon, pB.lat, pB.lon);
+    document.getElementById("meas-dist").textContent = r.distance >= 1000
+      ? `${(r.distance / 1000).toFixed(3)} km`
+      : `${r.distance.toFixed(1)} m`;
+    document.getElementById("meas-az").textContent = `${r.azimuth.toFixed(1)}° ${compassDir(r.azimuth)}`;
+    document.getElementById("meas-baz").textContent = `${r.backAzimuth.toFixed(1)}° ${compassDir(r.backAzimuth)}`;
+    drawOverlaysOnMap();
+  }
+
+  function updateAreaCalc() {
+    const pts = state.areaSelectedIds.map(id => state.points.find(p => p.id === id)).filter(Boolean);
+    if (pts.length < 3) {
+      document.getElementById("area-m2").textContent = "—";
+      document.getElementById("area-ha").textContent = "—";
+      document.getElementById("area-perim").textContent = "—";
+      drawOverlaysOnMap();
+      return;
+    }
+    const { area, perimeter } = polygonAreaAndPerimeter(pts);
+    document.getElementById("area-m2").textContent = `${Math.round(area).toLocaleString("id-ID")} m²`;
+    document.getElementById("area-ha").textContent = `${(area / 10000).toFixed(4)} ha`;
+    document.getElementById("area-perim").textContent = perimeter >= 1000
+      ? `${(perimeter / 1000).toFixed(3)} km`
+      : `${perimeter.toFixed(1)} m`;
+    drawOverlaysOnMap();
+  }
+
+  // ==============================
+  // EXPORTS
+  // ==============================
+  function getExportPoints() {
+    const cat = document.getElementById("export-cat-filter").value || "Semua";
+    return cat === "Semua" ? state.points : state.points.filter(p => p.category === cat);
+  }
+
+  function buildExportRows(pts) {
+    return pts.map(p => {
+      const f = formatAll(p.lat, p.lon);
+      return {
+        Kode_Nama: p.name,
+        Kategori: p.category || "",
+        Latitude_DD: Number(p.lat.toFixed(6)),
+        Longitude_DD: Number(p.lon.toFixed(6)),
+        DMS: f.dms,
+        DM: f.dm,
+        UTM_Zona: f.utmObj.zoneLabel,
+        UTM_Easting: Number(f.utmObj.easting.toFixed(2)),
+        UTM_Northing: Number(f.utmObj.northing.toFixed(2)),
+        Elevasi_m: p.elevation !== null && Number.isFinite(p.elevation) ? p.elevation : "",
+        Akurasi_m: p.accuracy !== null && Number.isFinite(p.accuracy) ? p.accuracy : "",
+        Catatan: p.note || "",
+        Waktu: p.createdAt || "",
+        Google_Maps: `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
+      };
+    });
+  }
+
+  function exportCSV(rows, filename) {
+    if (!rows.length) { toast("Tidak ada data untuk diekspor.", "err"); return; }
+    const keys = Object.keys(rows[0]);
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [keys.join(","), ...rows.map(r => keys.map(k => esc(r[k])).join(","))].join("\r\n");
+    downloadFile("\uFEFF" + csv, filename, "text/csv;charset=utf-8");
+    toast("File CSV berhasil diunduh.", "ok");
+  }
+
+  function exportXLSX(rows, filename) {
+    if (!rows.length) { toast("Tidak ada data untuk diekspor.", "err"); return; }
+    if (!window.XLSX) {
+      toast("Library Excel offline — mengunduh CSV sebagai alternatif.", "err");
+      exportCSV(rows, filename.replace(/\.xlsx$/i, ".csv"));
+      return;
+    }
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "PointMap");
+    XLSX.writeFile(wb, filename);
+    toast("File Excel (.xlsx) berhasil diunduh.", "ok");
+  }
+
+  function exportGeoJSON() {
+    const pts = getExportPoints();
+    if (!pts.length) { toast("Tidak ada titik untuk diekspor.", "err"); return; }
+    const fc = {
+      type: "FeatureCollection",
+      features: pts.map(p => {
+        const f = formatAll(p.lat, p.lon);
+        const coords = p.elevation !== null && Number.isFinite(p.elevation)
+          ? [Number(p.lon.toFixed(6)), Number(p.lat.toFixed(6)), p.elevation]
+          : [Number(p.lon.toFixed(6)), Number(p.lat.toFixed(6))];
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: coords },
+          properties: {
+            name: p.name,
+            category: p.category || "",
+            marker_style: p.markerStyle || "pin",
+            note: p.note || "",
+            elevation_m: p.elevation,
+            accuracy_m: p.accuracy,
+            dms: f.dms,
+            dm: f.dm,
+            utm: f.utm,
+            created_at: p.createdAt,
+            google_maps: `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`
+          }
+        };
+      })
+    };
+    downloadFile(JSON.stringify(fc, null, 2), "PointMap_survei.geojson", "application/geo+json;charset=utf-8");
+    toast("File GeoJSON berhasil diunduh.", "ok");
+  }
+
+  function xmlEsc(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function exportKML() {
+    const pts = getExportPoints();
+    if (!pts.length) { toast("Tidak ada titik untuk diekspor.", "err"); return; }
+    const placemarks = pts.map(p => {
+      const f = formatAll(p.lat, p.lon);
+      const elev = (p.elevation !== null && Number.isFinite(p.elevation)) ? p.elevation : 0;
+      const desc = `Kategori: ${p.category || "-"}\nDD: ${f.dd}\nDMS: ${f.dms}\nDM: ${f.dm}\nUTM: ${f.utm}\nElevasi: ${p.elevation ?? "-"} m\nAkurasi: ${p.accuracy ?? "-"} m\nCatatan: ${p.note || "-"}`;
+      return `    <Placemark>\n      <name>${xmlEsc(p.name)}</name>\n      <description>${xmlEsc(desc)}</description>\n      <Point><coordinates>${p.lon.toFixed(6)},${p.lat.toFixed(6)},${elev}</coordinates></Point>\n    </Placemark>`;
+    }).join("\n");
+    const kml = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n  <Document>\n    <name>PointMap Survei Lapangan</name>\n${placemarks}\n  </Document>\n</kml>`;
+    downloadFile(kml, "PointMap_survei.kml", "application/vnd.google-earth.kml+xml;charset=utf-8");
+    toast("File KML berhasil diunduh.", "ok");
+  }
+
+  function renderExportPreview() {
+    const pts = getExportPoints();
+    document.getElementById("export-count-badge").textContent = `${pts.length} titik`;
+    const dateStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+    const lines = [`*RINGKASAN TITIK SURVEI — PointMap*`, `Tanggal: ${dateStr}`, `Total: ${pts.length} titik`, ""];
+    pts.forEach((p, i) => {
+      const f = formatAll(p.lat, p.lon);
+      lines.push(`${i + 1}. *${p.name}* (${p.category || "Lainnya"})`);
+      lines.push(`   DD: ${f.dd}`);
+      lines.push(`   UTM: ${f.utm}`);
+      if (p.elevation !== null && Number.isFinite(p.elevation)) lines.push(`   Elevasi: ${p.elevation.toFixed(1)} m dpl`);
+      if (p.note) lines.push(`   Catatan: ${p.note}`);
+      lines.push(`   Maps: https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`);
+      lines.push("");
+    });
+    const text = lines.join("\n").trim();
+    document.getElementById("wa-preview").value = text;
+    document.getElementById("btn-wa-open").href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  // ==============================
+  // VIEW SWITCHING & NETWORK
+  // ==============================
+  function switchView(viewName) {
+    state.activeView = viewName;
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
+    document.querySelectorAll("#bottom-dock button").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+    if (viewName === "titik") renderPointsList();
+    document.body.classList.toggle("map-fullscreen", viewName === "peta");
+    if (viewName === "peta") { try { syncMeasureSelectors(); } catch(e){} try { initMapIfNeeded(); } catch(e){} try { updateMapHudCoord(); const cc = map ? map.getCenter() : { lat: state.lat, lng: state.lon }; scheduleHudElevation(cc.lat, cc.lng); } catch(e){} }
+    if (viewName !== "peta") {
+      document.getElementById("map-basemap-pop").classList.remove("open");
+      document.getElementById("drawer-geopdf").classList.remove("open");
+      document.getElementById("drawer-measure").classList.remove("open");
+    }
+    if (viewName === "ekspor") { renderCategoryChips(); renderExportPreview(); }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateOnlineStatus() {
+    const on = navigator.onLine;
+    document.getElementById("net-dot").classList.toggle("offline", !on);
+    document.getElementById("net-label").textContent = on ? "Online" : "Offline";
+    document.getElementById("pwa-net-status").textContent = on ? "Online (Peta & Excel aktif)" : "Offline (Mode lokal penuh)";
+    if (state.activeView === "peta") initMapIfNeeded();
+  }
+
+  // ==============================
+  // PWA MANIFEST & APPLE ICON
+  // ==============================
+  function initPWAMeta() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  function updateMapHudCoord(latOverride = null, lonOverride = null) {
+    const coordEl = document.getElementById("map-hud-coord");
+    const accEl = document.getElementById("map-hud-acc");
+    const dotEl = document.getElementById("map-gps-dot");
+    if (!coordEl) return;
+
+    let lat = latOverride, lon = lonOverride;
+    if (lat === null || lon === null) {
+      if (map) { const c = map.getCenter(); lat = c.lat; lon = c.lng; }
+      else if (liveGpsPos) { lat = liveGpsPos.lat; lon = liveGpsPos.lon; }
+      else { lat = state.lat; lon = state.lon; }
+    }
+    if (mapHudFormat === "utm") {
+      const u = latLonToUTM(lat, lon);
+      coordEl.textContent = `${u.zoneLabel} ${u.easting.toFixed(1)} E, ${u.northing.toFixed(1)} N`;
+    } else {
+      coordEl.textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+    }
+    if (liveGpsPos) {
+      dotEl.classList.remove("offline");
+      accEl.className = liveGpsPos.accuracy <= 10 ? "badge ok" : "badge warn";
+      accEl.textContent = `Crosshair · GPS ±${liveGpsPos.accuracy.toFixed(0)}m`;
+    } else {
+      dotEl.classList.add("offline");
+      accEl.className = "badge neutral";
+      accEl.textContent = "Tengah Peta";
+    }
+  }
+
+  function renderLiveGpsOnMap(centerOnFix = false) {
+    if (!liveGpsPos) return;
+    if (map && window.L) {
+      const ll = [liveGpsPos.lat, liveGpsPos.lon];
+      if (!liveGpsCircle) {
+        liveGpsCircle = L.circle(ll, {
+          radius: Math.max(liveGpsPos.accuracy || 5, 3),
+          color: "#0f766e", weight: 1.5, fillColor: "#38bdf8", fillOpacity: 0.22
+        }).addTo(map);
+      } else {
+        liveGpsCircle.setLatLng(ll).setRadius(Math.max(liveGpsPos.accuracy || 5, 3));
+      }
+      if (!liveGpsMarker) {
+        liveGpsMarker = L.circleMarker(ll, {
+          radius: 8, color: "#ffffff", weight: 3, fillColor: "#0f766e", fillOpacity: 1
+        }).addTo(map).bindPopup("<b>Posisi GPS Anda</b>");
+      } else {
+        liveGpsMarker.setLatLng(ll);
+      }
+      if (centerOnFix) map.setView(ll, Math.max(map.getZoom(), 17));
+      const c = map.getCenter();
+      updateMapHudCoord(c.lat, c.lng);
+    } else {
+      drawOfflinePlot();
+      updateMapHudCoord(liveGpsPos.lat, liveGpsPos.lon);
+    }
+  }
+
+  function toggleLiveGps() {
+    const btn = document.getElementById("btn-map-live-gps");
+    if (liveGpsWatchId !== null) {
+      navigator.geolocation.clearWatch(liveGpsWatchId);
+      liveGpsWatchId = null;
+      btn.classList.remove("tracking");
+      toast("Pelacakan GPS live dihentikan.", "info");
+      return;
+    }
+    if (!navigator.geolocation) {
+      toast("Perangkat tidak mendukung GPS.", "err");
+      return;
+    }
+    btn.classList.add("tracking");
+    let firstFix = true;
+    liveGpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        liveGpsPos = {
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 15,
+          elevation: Number.isFinite(pos.coords.altitude) ? pos.coords.altitude : null
+        };
+        state.accuracy = liveGpsPos.accuracy;
+        state.elevation = liveGpsPos.elevation;
+        setLatLon(liveGpsPos.lat, liveGpsPos.lon, true);
+        renderLiveGpsOnMap(firstFix);
+        firstFix = false;
+      },
+      (err) => {
+        btn.classList.remove("tracking");
+        if (liveGpsWatchId !== null) {
+          navigator.geolocation.clearWatch(liveGpsWatchId);
+          liveGpsWatchId = null;
+        }
+        toast(err.code === 1 ? "Izin GPS ditolak di browser." : "Sinyal GPS belum terkunci.", "err");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 }
+    );
+    toast("Melacak posisi GPS live...", "ok");
+  }
+
+  // ==============================
+  // EVENT BINDING
+  // ==============================
+  function updateModalPhotoUI() {
+    const wrap = document.getElementById("mp-photo-preview-wrap");
+    const img = document.getElementById("mp-photo-preview");
+    if (!wrap || !img) return;
+    if (state.tempPhotoDataUrl) {
+      img.src = state.tempPhotoDataUrl;
+      wrap.style.display = "block";
+    } else {
+      img.removeAttribute("src");
+      wrap.style.display = "none";
+    }
+  }
+
+  function bindEvents() {
+    // Bottom dock
+    document.getElementById("bottom-dock").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-view]");
+      if (btn) switchView(btn.dataset.view);
+    });
+
+    // Converter input mode tabs
+    document.getElementById("input-mode-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      state.inputMode = btn.dataset.mode;
+      document.querySelectorAll("#input-mode-tabs button").forEach(b => b.classList.toggle("active", b === btn));
+      ["dd", "dms", "dm", "utm"].forEach(m => {
+        document.getElementById(`panel-${m}`).style.display = m === state.inputMode ? "block" : "none";
+      });
+    });
+
+    // Real-time DD inputs
+    const onDDInput = () => {
+      const lat = parseNumeric(document.getElementById("in-dd-lat").value);
+      const lon = parseNumeric(document.getElementById("in-dd-lon").value);
+      if (isValidLatLon(lat, lon)) setLatLon(lat, lon, false);
+    };
+    document.getElementById("in-dd-lat").addEventListener("input", onDDInput);
+    document.getElementById("in-dd-lon").addEventListener("input", onDDInput);
+
+    // Smart single-line parse
+    document.getElementById("btn-smart-parse").addEventListener("click", () => {
+      const res = parseCoordinateLine(document.getElementById("in-dd-paste").value);
+      if (res) { setLatLon(res.lat, res.lon, true); toast("Koordinat berhasil diurai.", "ok"); }
+      else toast("Format koordinat belum dikenali.", "err");
+    });
+
+    // Real-time DMS inputs
+    const onDMSInput = () => {
+      const ld = parseNumeric(document.getElementById("in-dms-lat-d").value) || 0;
+      const lm = parseNumeric(document.getElementById("in-dms-lat-m").value) || 0;
+      const ls = parseNumeric(document.getElementById("in-dms-lat-s").value) || 0;
+      const lh = document.getElementById("in-dms-lat-h").value;
+      const od = parseNumeric(document.getElementById("in-dms-lon-d").value) || 0;
+      const om = parseNumeric(document.getElementById("in-dms-lon-m").value) || 0;
+      const os = parseNumeric(document.getElementById("in-dms-lon-s").value) || 0;
+      const oh = document.getElementById("in-dms-lon-h").value;
+      const lat = (Math.abs(ld) + lm / 60 + ls / 3600) * (lh === "S" ? -1 : 1);
+      const lon = (Math.abs(od) + om / 60 + os / 3600) * (oh === "W" ? -1 : 1);
+      if (isValidLatLon(lat, lon)) setLatLon(lat, lon, false);
+    };
+    ["in-dms-lat-d","in-dms-lat-m","in-dms-lat-s","in-dms-lat-h","in-dms-lon-d","in-dms-lon-m","in-dms-lon-s","in-dms-lon-h"]
+      .forEach(id => document.getElementById(id).addEventListener("input", onDMSInput));
+
+    // Real-time DM inputs
+    const onDMInput = () => {
+      const ld = parseNumeric(document.getElementById("in-dm-lat-d").value) || 0;
+      const lm = parseNumeric(document.getElementById("in-dm-lat-m").value) || 0;
+      const lh = document.getElementById("in-dm-lat-h").value;
+      const od = parseNumeric(document.getElementById("in-dm-lon-d").value) || 0;
+      const om = parseNumeric(document.getElementById("in-dm-lon-m").value) || 0;
+      const oh = document.getElementById("in-dm-lon-h").value;
+      const lat = (Math.abs(ld) + lm / 60) * (lh === "S" ? -1 : 1);
+      const lon = (Math.abs(od) + om / 60) * (oh === "W" ? -1 : 1);
+      if (isValidLatLon(lat, lon)) setLatLon(lat, lon, false);
+    };
+    ["in-dm-lat-d","in-dm-lat-m","in-dm-lat-h","in-dm-lon-d","in-dm-lon-m","in-dm-lon-h"]
+      .forEach(id => document.getElementById(id).addEventListener("input", onDMInput));
+
+    // Real-time UTM inputs
+    const onUTMInput = () => {
+      const zVal = document.getElementById("in-utm-zone").value;
+      const m = zVal.match(/^(\d{1,2})([NS])$/);
+      const e = parseNumeric(document.getElementById("in-utm-e").value);
+      const n = parseNumeric(document.getElementById("in-utm-n").value);
+      if (!m || !Number.isFinite(e) || !Number.isFinite(n)) return;
+      const ll = utmToLatLon(e, n, parseInt(m[1], 10), m[2]);
+      if (ll) setLatLon(ll.lat, ll.lon, false);
+    };
+    ["in-utm-zone", "in-utm-e", "in-utm-n"].forEach(id => {
+      document.getElementById(id).addEventListener("input", onUTMInput);
+      document.getElementById(id).addEventListener("change", onUTMInput);
+    });
+
+    // Copy format buttons
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.copy;
+        const val = document.getElementById(`out-${key}`).textContent;
+        copyText(val, `${key.toUpperCase()} disalin!`);
+      });
+    });
+    document.getElementById("btn-copy-all").addEventListener("click", () => {
+      const f = formatAll(state.lat, state.lon);
+      copyText(`DD: ${f.dd}\nDMS: ${f.dms}\nDM: ${f.dm}\nUTM: ${f.utm}\nMaps: https://www.google.com/maps?q=${state.lat.toFixed(6)},${state.lon.toFixed(6)}`, "4 format disalin!");
+    });
+    document.getElementById("btn-view-on-map").addEventListener("click", () => switchView("peta"));
+
+    // GPS & Save
+    document.getElementById("btn-gps").addEventListener("click", captureGPS);
+    document.getElementById("btn-save-active").addEventListener("click", () => openPointModal("new"));
+    document.getElementById("btn-add-manual").addEventListener("click", () => openPointModal("new"));
+
+    // Modals
+    document.getElementById("modal-point-close").addEventListener("click", closePointModal);
+    document.getElementById("mp-cancel").addEventListener("click", closePointModal);
+    document.getElementById("mp-marker-picker").addEventListener("click", (e) => {
+      const opt = e.target.closest("[data-mstyle]");
+      if (!opt) return;
+      state.selectedMarkerStyle = opt.dataset.mstyle;
+      renderMarkerPicker(state.selectedMarkerStyle);
+    });
+    document.getElementById("mp-save").addEventListener("click", submitPointModal);
+    document.getElementById("btn-mp-fetch-elev").addEventListener("click", async () => {
+      const lat = parseNumeric(document.getElementById("mp-lat").value);
+      const lon = parseNumeric(document.getElementById("mp-lon").value);
+      if (!isValidLatLon(lat, lon)) { toast("Koordinat belum valid.", "err"); return; }
+      const btn = document.getElementById("btn-mp-fetch-elev");
+      btn.disabled = true; btn.textContent = "...";
+      const val = await fetchElevationDEM(lat, lon);
+      btn.disabled = false; btn.textContent = "DEM";
+      if (val !== null) {
+        document.getElementById("mp-elev").value = val.toFixed(1);
+        toast(`Elevasi DEM: ${val.toFixed(1)} m dpl`, "ok");
+      } else {
+        toast("Elevasi belum bisa diambil (cek koneksi).", "err");
+      }
+    });
+    document.getElementById("mc-cancel").addEventListener("click", () => { document.getElementById("modal-confirm").classList.remove("open"); confirmCallback = null; });
+    document.getElementById("mc-ok").addEventListener("click", () => {
+      document.getElementById("modal-confirm").classList.remove("open");
+      if (confirmCallback) { confirmCallback(); confirmCallback = null; }
+    });
+    document.getElementById("btn-pwa-info").addEventListener("click", () => {
+      updateOnlineStatus();
+      updateBadges();
+      document.getElementById("modal-pwa").classList.add("open");
+    });
+    document.getElementById("modal-pwa-close").addEventListener("click", () => document.getElementById("modal-pwa").classList.remove("open"));
+    document.getElementById("pwa-ok-btn").addEventListener("click", () => document.getElementById("modal-pwa").classList.remove("open"));
+
+    // Points filter & search
+    document.getElementById("points-search").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderPointsList();
+    });
+    document.getElementById("category-filter-chips").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-cat]");
+      if (!chip) return;
+      state.catFilter = chip.dataset.cat;
+      renderPointsList();
+    });
+
+    // Points list actions (delegated)
+    document.getElementById("points-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const card = btn.closest(".point-item");
+      const pt = state.points.find(p => p.id === card.dataset.id);
+      if (!pt) return;
+      const act = btn.dataset.act;
+      if (act === "load") {
+        state.elevation = pt.elevation;
+        state.accuracy = pt.accuracy;
+        setLatLon(pt.lat, pt.lon, true);
+        switchView("konversi");
+        toast(`Titik "${pt.name}" dimuat ke konverter.`, "ok");
+      } else if (act === "copy") {
+        const f = formatAll(pt.lat, pt.lon);
+        copyText(`${pt.name} (${pt.category})\nDD: ${f.dd}\nDMS: ${f.dms}\nDM: ${f.dm}\nUTM: ${f.utm}\nMaps: https://www.google.com/maps?q=${pt.lat.toFixed(6)},${pt.lon.toFixed(6)}`, "Info titik disalin!");
+      } else if (act === "edit") {
+        openPointModal("edit", pt);
+      } else if (act === "del") {
+        askConfirm("Hapus Titik", `Hapus titik "${pt.name}" dari perangkat ini?`, () => {
+          state.points = state.points.filter(x => x.id !== pt.id);
+          deletePhotoFromDB(pt.id);
+          savePoints();
+          renderPointsList();
+          syncMeasureSelectors();
+          renderExportPreview();
+          if (map) renderMapData();
+          toast("Titik dihapus.", "ok");
+        });
+      }
+    });
+
+    // Batch import
+    const dz = document.getElementById("batch-dropzone");
+    const fi = document.getElementById("batch-file-input");
+    dz.addEventListener("click", () => fi.click());
+    fi.addEventListener("change", (e) => { if (e.target.files[0]) handleBatchFile(e.target.files[0]); fi.value = ""; });
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleBatchFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById("btn-parse-batch").addEventListener("click", () => {
+      const { results, invalidCount } = parseBatchText(document.getElementById("batch-paste").value);
+      renderBatchResults(results, invalidCount);
+    });
+    document.getElementById("btn-batch-template").addEventListener("click", () => {
+      document.getElementById("batch-paste").value = [
+        "ST-01, -7.782921, 110.367085, Observasi, Tugu Yogyakarta",
+        "ST-02, -7.801363, 110.364787, Patok, Titik Nol Kilometer",
+        "ST-03, -7.804350, 110.365520, Observasi, Alun-Alun Utara"
+      ].join("\n");
+      const { results, invalidCount } = parseBatchText(document.getElementById("batch-paste").value);
+      renderBatchResults(results, invalidCount);
+    });
+    document.getElementById("btn-batch-save-all").addEventListener("click", () => {
+      if (!state.batchRows.length) return;
+      state.batchRows.forEach(r => {
+        state.points.unshift({
+          id: uid(), name: r.name, category: r.category || "Observasi",
+          lat: r.lat, lon: r.lon, elevation: r.elevation, accuracy: null,
+          note: r.note || "Diimpor dari batch", createdAt: new Date().toISOString()
+        });
+      });
+      savePoints();
+      renderPointsList();
+      syncMeasureSelectors();
+      toast(`${state.batchRows.length} titik ditambahkan ke PointMap!`, "ok");
+    });
+    document.getElementById("btn-batch-dl-xlsx").addEventListener("click", () => exportXLSX(buildExportRows(state.batchRows.map(r => ({ ...r, createdAt: new Date().toISOString() }))), "PointMap_batch.xlsx"));
+    document.getElementById("btn-batch-dl-csv").addEventListener("click", () => exportCSV(buildExportRows(state.batchRows.map(r => ({ ...r, createdAt: new Date().toISOString() }))), "PointMap_batch.csv"));
+
+    // Map controls
+    document.getElementById("basemap-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-layer]");
+      if (!btn) return;
+      document.querySelectorAll("#basemap-tabs button").forEach(b => b.classList.toggle("active", b === btn));
+      setBasemap(btn.dataset.layer);
+      document.getElementById("map-basemap-pop").classList.remove("open");
+    });
+    // Fullscreen map HUD buttons
+    document.getElementById("map-coord-pill").addEventListener("click", () => {
+      mapHudFormat = mapHudFormat === "dd" ? "utm" : "dd";
+      updateMapHudCoord();
+    });
+    document.getElementById("btn-map-layers").addEventListener("click", () => {
+      document.getElementById("map-basemap-pop").classList.toggle("open");
+    });
+    document.getElementById("btn-map-geopdf-drawer").addEventListener("click", () => {
+      document.getElementById("drawer-measure").classList.remove("open");
+      document.getElementById("map-basemap-pop").classList.remove("open");
+      document.getElementById("drawer-geopdf").classList.toggle("open");
+    });
+    document.getElementById("btn-map-measure-drawer").addEventListener("click", () => {
+      document.getElementById("drawer-geopdf").classList.remove("open");
+      document.getElementById("map-basemap-pop").classList.remove("open");
+      document.getElementById("drawer-measure").classList.toggle("open");
+      syncMeasureSelectors();
+    });
+    document.querySelectorAll("[data-close-drawer]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeDrawer).classList.remove("open");
+      });
+    });
+    document.getElementById("btn-map-live-gps").addEventListener("click", toggleLiveGps);
+    document.getElementById("btn-map-add-point").addEventListener("click", () => {
+      if (map) {
+        const c = map.getCenter();
+        state.lat = c.lat;
+        state.lon = c.lng;
+        // Carry over GPS accuracy/elevation only if crosshair is essentially on top of live GPS (< 2 m)
+        if (liveGpsPos && geodesicDistanceAzimuth(c.lat, c.lng, liveGpsPos.lat, liveGpsPos.lon).distance < 2) {
+          state.accuracy = liveGpsPos.accuracy;
+          state.elevation = liveGpsPos.elevation;
+        } else {
+          state.accuracy = null;
+          state.elevation = null;
+        }
+      } else if (liveGpsPos) {
+        state.lat = liveGpsPos.lat;
+        state.lon = liveGpsPos.lon;
+        state.accuracy = liveGpsPos.accuracy;
+        state.elevation = liveGpsPos.elevation;
+      }
+      openPointModal("new");
+    });
+
+    document.getElementById("btn-map-fit").addEventListener("click", () => {
+      if (map) renderMapData();
+      else initMapIfNeeded();
+    });
+    document.getElementById("dist-pt-a").addEventListener("change", updateDistanceAzimuth);
+    document.getElementById("dist-pt-b").addEventListener("change", updateDistanceAzimuth);
+    document.getElementById("area-chips").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-area-id]");
+      if (!chip) return;
+      const id = chip.dataset.areaId;
+      const idx = state.areaSelectedIds.indexOf(id);
+      if (idx >= 0) state.areaSelectedIds.splice(idx, 1);
+      else state.areaSelectedIds.push(id);
+      renderAreaChips();
+      updateAreaCalc();
+    });
+    document.getElementById("btn-area-use-all").addEventListener("click", () => {
+      state.areaSelectedIds = state.points.map(p => p.id);
+      renderAreaChips();
+      updateAreaCalc();
+    });
+    document.getElementById("btn-area-clear").addEventListener("click", () => {
+      state.areaSelectedIds = [];
+      renderAreaChips();
+      updateAreaCalc();
+    });
+
+    // Exports
+    document.getElementById("export-cat-filter").addEventListener("change", renderExportPreview);
+    document.getElementById("btn-exp-geojson").addEventListener("click", exportGeoJSON);
+    document.getElementById("btn-exp-kml").addEventListener("click", exportKML);
+    document.getElementById("btn-exp-xlsx").addEventListener("click", () => exportXLSX(buildExportRows(getExportPoints()), "PointMap_survei.xlsx"));
+    document.getElementById("btn-exp-csv").addEventListener("click", () => exportCSV(buildExportRows(getExportPoints()), "PointMap_survei.csv"));
+    document.getElementById("btn-wa-copy").addEventListener("click", () => copyText(document.getElementById("wa-preview").value, "Ringkasan WhatsApp disalin!"));
+    document.getElementById("wa-preview").addEventListener("input", (e) => {
+      document.getElementById("btn-wa-open").href = `https://wa.me/?text=${encodeURIComponent(e.target.value)}`;
+    });
+
+    // Backup & Restore
+    document.getElementById("btn-backup-json").addEventListener("click", () => {
+      downloadFile(JSON.stringify(state.points, null, 2), "PointMap_backup.json", "application/json;charset=utf-8");
+      toast("Cadangan JSON diunduh.", "ok");
+    });
+    const rfi = document.getElementById("restore-file-input");
+    document.getElementById("btn-restore-json").addEventListener("click", () => rfi.click());
+    rfi.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(String(reader.result));
+          if (!Array.isArray(arr)) throw new Error("Invalid");
+          state.points = arr.filter(p => p && isValidLatLon(Number(p.lat), Number(p.lon)));
+          savePoints();
+          renderPointsList();
+          syncMeasureSelectors();
+          renderExportPreview();
+          if (map) renderMapData();
+          toast(`${state.points.length} titik dipulihkan.`, "ok");
+        } catch (err) {
+          toast("File cadangan JSON tidak valid.", "err");
+        }
+      };
+      reader.readAsText(f);
+      rfi.value = "";
+    });
+    document.getElementById("btn-clear-all").addEventListener("click", () => {
+      askConfirm("Hapus Semua Titik", "Semua titik survei yang tersimpan di perangkat ini akan dihapus permanen. Unduh backup terlebih dahulu jika diperlukan.", () => {
+        state.points = [];
+        state.areaSelectedIds = [];
+        savePoints();
+        renderPointsList();
+        syncMeasureSelectors();
+        renderExportPreview();
+        if (map) renderMapData();
+        toast("Semua titik telah dihapus.", "ok");
+      });
+    });
+
+    // GeoPDF events
+    const gpDz = document.getElementById("geopdf-dropzone");
+    const gpFi = document.getElementById("geopdf-file-input");
+    gpDz.addEventListener("click", () => gpFi.click());
+    gpFi.addEventListener("change", (e) => { if (e.target.files[0]) renderGeoPdfFile(e.target.files[0]); gpFi.value = ""; });
+    gpDz.addEventListener("dragover", (e) => { e.preventDefault(); gpDz.classList.add("dragover"); });
+    gpDz.addEventListener("dragleave", () => gpDz.classList.remove("dragover"));
+    gpDz.addEventListener("drop", (e) => {
+      e.preventDefault(); gpDz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) renderGeoPdfFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById("geopdf-opacity").addEventListener("input", (e) => {
+      state.geopdfOpacity = Number(e.target.value) / 100;
+      document.getElementById("geopdf-opacity-val").textContent = `${e.target.value}%`;
+      if (geopdfOverlay) geopdfOverlay.setOpacity(state.geopdfOpacity);
+      else if (!navigator.onLine) drawOfflinePlot();
+    });
+    document.getElementById("btn-geopdf-toggle").addEventListener("click", () => {
+      state.geopdfVisible = !state.geopdfVisible;
+      updateGeoPdfUI();
+      applyGeoPdfOverlay(false);
+    });
+    document.getElementById("btn-geopdf-fit").addEventListener("click", () => {
+      if (state.geopdf && state.geopdf.bounds) {
+        state.geopdfVisible = true;
+        updateGeoPdfUI();
+        document.getElementById("drawer-geopdf").classList.remove("open");
+        initMapIfNeeded(true);
+        applyGeoPdfOverlay(true);
+        toast("Memfokuskan ke peta GeoPDF...", "ok");
+      } else {
+        toast("Batas koordinat GeoPDF belum diatur.", "err");
+      }
+    });
+    document.getElementById("btn-geopdf-clear").addEventListener("click", () => {
+      if (!state.geopdf) return;
+      const target = state.geopdf;
+      askConfirm("Hapus Workspace", `Hapus workspace "${target.name}" dari penyimpanan offline?`, async () => {
+        await deleteWorkspaceFromDB(target.id);
+        state.geopdfWorkspaces = state.geopdfWorkspaces.filter(w => w.id !== target.id);
+        state.geopdf = state.geopdfWorkspaces[0] || null;
+        if (state.geopdf) await setActiveWorkspaceIdInDB(state.geopdf.id);
+        renderWorkspaceList();
+        updateGeoPdfUI();
+        applyGeoPdfOverlay(Boolean(state.geopdf && state.geopdf.bounds));
+        toast("Workspace dihapus.", "ok");
+      });
+    });
+    document.getElementById("btn-geopdf-apply-bounds").addEventListener("click", async () => {
+      const south = parseNumeric(document.getElementById("gp-south").value);
+      const west = parseNumeric(document.getElementById("gp-west").value);
+      const north = parseNumeric(document.getElementById("gp-north").value);
+      const east = parseNumeric(document.getElementById("gp-east").value);
+      if (!isValidLatLon(south, west) || !isValidLatLon(north, east) || north <= south || east <= west) {
+        toast("Pastikan Utara > Selatan dan Timur > Barat (format DD valid).", "err");
+        return;
+      }
+      state.geopdf.bounds = { south, west, north, east };
+      state.geopdf.source = "Batas Manual SW/NE";
+      await saveGeoPdfToDB(state.geopdf);
+      updateGeoPdfUI();
+      applyGeoPdfOverlay(true);
+      toast("Batas GeoPDF diterapkan!", "ok");
+    });
+
+    // Android Chrome Install Prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btn-android-install").style.display = "inline-flex";
+    });
+    document.getElementById("btn-android-install").addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("btn-android-install").style.display = "none";
+    });
+
+    // Photo watermark capture & preview
+    async function handlePhotoFilePick(file) {
+      if (!file) return;
+      const lat = parseNumeric(document.getElementById("mp-lat").value);
+      const lon = parseNumeric(document.getElementById("mp-lon").value);
+      const elevVal = parseNumeric(document.getElementById("mp-elev").value);
+      const meta = {
+        name: document.getElementById("mp-name").value.trim() || "Titik",
+        category: document.getElementById("mp-cat").value || "Survei",
+        lat: isValidLatLon(lat, lon) ? lat : state.lat,
+        lon: isValidLatLon(lat, lon) ? lon : state.lon,
+        elevation: Number.isFinite(elevVal) ? elevVal : null
+      };
+      try {
+        toast("Membuat watermark koordinat...", "info");
+        const wmUrl = await createWatermarkedPhoto(file, meta);
+        state.tempPhotoDataUrl = wmUrl;
+        state.tempPhotoRemoved = false;
+        updateModalPhotoUI();
+        toast("Foto + watermark siap disimpan!", "ok");
+      } catch (e) {
+        toast("Gagal memproses foto.", "err");
+      }
+    }
+    document.getElementById("btn-mp-camera").addEventListener("click", () => document.getElementById("mp-camera-input").click());
+    document.getElementById("btn-mp-gallery").addEventListener("click", () => document.getElementById("mp-photo-input").click());
+    document.getElementById("mp-camera-input").addEventListener("change", (e) => { if (e.target.files[0]) handlePhotoFilePick(e.target.files[0]); e.target.value = ""; });
+    document.getElementById("mp-photo-input").addEventListener("change", (e) => { if (e.target.files[0]) handlePhotoFilePick(e.target.files[0]); e.target.value = ""; });
+    document.getElementById("btn-mp-photo-clear").addEventListener("click", () => {
+      state.tempPhotoDataUrl = null;
+      state.tempPhotoRemoved = true;
+      updateModalPhotoUI();
+    });
+    document.getElementById("btn-mp-photo-dl").addEventListener("click", () => {
+      if (!state.tempPhotoDataUrl) return;
+      const nm = (document.getElementById("mp-name").value.trim() || "titik").replace(/[^a-zA-Z0-9_-]/g, "_");
+      downloadDataUrl(state.tempPhotoDataUrl, `PointMap_${nm}.jpg`);
+      toast("Foto ber-watermark diunduh.", "ok");
+    });
+    document.getElementById("mp-photo-preview").addEventListener("click", () => {
+      if (state.tempPhotoDataUrl) {
+        openPhotoLightbox(document.getElementById("mp-name").value.trim() || "Foto Titik", state.tempPhotoDataUrl, "PointMap_foto.jpg");
+      }
+    });
+    document.getElementById("modal-photo-close").addEventListener("click", () => document.getElementById("modal-photo").classList.remove("open"));
+    document.getElementById("mphoto-close-btn").addEventListener("click", () => document.getElementById("modal-photo").classList.remove("open"));
+
+    // Thumbnail click in points list -> lightbox
+    document.getElementById("points-list").addEventListener("click", (e) => {
+      const img = e.target.closest("[data-photo-id]");
+      if (!img) return;
+      const pt = state.points.find(p => p.id === img.dataset.photoId);
+      const url = state.photoThumbs[img.dataset.photoId];
+      if (url) {
+        const fn = pt ? `PointMap_${pt.name.replace(/[^a-zA-Z0-9_-]/g, "_")}.jpg` : "PointMap_foto.jpg";
+        openPhotoLightbox(pt ? pt.name : "Foto Titik", url, fn);
+      }
+    });
+
+    // Multi-GeoPDF Workspace switcher & delete
+    document.getElementById("geopdf-ws-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-ws-act]");
+      if (!btn) return;
+      const item = btn.closest(".ws-item");
+      const ws = state.geopdfWorkspaces.find(w => w.id === item.dataset.wsId);
+      if (!ws) return;
+      if (btn.dataset.wsAct === "open") {
+        state.geopdf = ws;
+        state.geopdfVisible = true;
+        await setActiveWorkspaceIdInDB(ws.id);
+        renderWorkspaceList();
+        updateGeoPdfUI();
+        document.getElementById("drawer-geopdf").classList.remove("open");
+        initMapIfNeeded(true);
+        applyGeoPdfOverlay(Boolean(ws.bounds));
+        toast(`Workspace "${ws.name}" dibuka!`, "ok");
+      } else if (btn.dataset.wsAct === "del") {
+        askConfirm("Hapus Workspace", `Hapus workspace "${ws.name}" dari perangkat?`, async () => {
+          await deleteWorkspaceFromDB(ws.id);
+          state.geopdfWorkspaces = state.geopdfWorkspaces.filter(w => w.id !== ws.id);
+          if (state.geopdf && state.geopdf.id === ws.id) {
+            state.geopdf = state.geopdfWorkspaces[0] || null;
+            if (state.geopdf) await setActiveWorkspaceIdInDB(state.geopdf.id);
+          }
+          renderWorkspaceList();
+          updateGeoPdfUI();
+          applyGeoPdfOverlay(false);
+          toast("Workspace dihapus.", "ok");
+        });
+      }
+    });
+
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+  }
+
+  // Boot
+  initPWAMeta();
+  populateZoneSelect();
+  populatePresets();
+  state.points = loadPoints();
+  updateBadges();
+  setLatLon(state.lat, state.lon, true);
+  renderCategoryChips();
+  renderPointsList();
+  syncMeasureSelectors();
+  renderExportPreview();
+  updateOnlineStatus();
+  bindEvents();
+  Promise.all([listWorkspacesFromDB(), loadActiveWorkspaceIdFromDB(), loadAllPhotosFromDB()]).then(([wsList, actId, photos]) => {
+    state.geopdfWorkspaces = wsList;
+    state.geopdf = wsList.find(w => w.id === actId) || wsList[0] || null;
+    state.photoThumbs = photos || {};
+    renderWorkspaceList();
+    updateGeoPdfUI();
+    renderPointsList();
+  });
+})();
+</script>
+</body>
+</html>
